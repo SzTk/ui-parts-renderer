@@ -1,15 +1,16 @@
 {
   "name": "@sztk/ui-parts-renderer",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Checks, isolates and draws UI parts fetched from a registry",
-  "license": "UNLICENSED",
+  "license": "Apache-2.0",
   "type": "module",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/SzTk/ui-parts-renderer.git"
   },
   "files": [
-    "dist"
+    "dist",
+    "NOTICE"
   ],
   "exports": {
     ".": {

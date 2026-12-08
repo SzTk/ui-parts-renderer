@@ -105,6 +105,10 @@ import { PartView } from "@sztk/ui-parts-renderer/react";
 
 このパッケージは、ランタイムの画面の中で、**隔離の外**で動きます。取り込む版を上げるときは差分を確認し、SHA で固定してください。隔離で防げないことは [AUTHORING.md の「守れないこと」](AUTHORING.md#守れないこと) にあります。
 
+## ライセンス
+
+[Apache License 2.0](LICENSE) です。著作権の表示と、`theme.css` の色の出典は [NOTICE](NOTICE) にあります。v0.1.1 までのタグには、ライセンスのファイルがありません。**v0.1.2 以降**を使ってください。
+
 ## 開発
 
 ```bash
