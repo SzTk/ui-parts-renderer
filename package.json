@@ -7,7 +7,11 @@
   "repository": { "type": "git", "url": "git+https://github.com/SzTk/ui-parts-renderer.git" },
   "files": ["dist"],
   "exports": {
-    ".": { "types": "./dist/core/index.d.ts", "default": "./dist/core/index.js" }
+    ".": { "types": "./dist/core/index.d.ts", "default": "./dist/core/index.js" },
+    "./registry": {
+      "types": "./dist/registry/index.d.ts",
+      "default": "./dist/registry/index.js"
+    }
   },
   "scripts": {
     "compile": "rm -rf dist && tsc -p tsconfig.json",
