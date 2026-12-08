@@ -79,7 +79,7 @@ import { PartView } from "@sztk/ui-parts-renderer/react";
 2. **回答を受け付けるのは、引数がすべて届いた呼び出しだけにする。** `onAction` の値は、そのツール呼び出しの結果として `result` に戻します。取り消した呼び出しは `{ error: "…" }` にします
 3. `userActions` が空の部品は表示だけです。結果はランタイムが返します
 4. 部品は lock で固定して読み込む
-5. テーマの CSS 変数を用意する: `--background` `--foreground` `--card` `--card-foreground` `--primary` `--primary-foreground` `--secondary` `--muted` `--muted-foreground` `--accent` `--destructive` `--success` `--border` `--input` `--ring` `--chart-1` `--chart-2` `--chart-3` `--chart-4` `--chart-5` `--radius`
+5. テーマの CSS 変数を用意する。値は、`--radius` が長さ、ほかは**完全な CSS の色**です(`oklch(…)` や `#112233`。`222 47% 11%` のような数値の並びだと、色が黙って消えます)。変数は次のとおりです: `--background` `--foreground` `--card` `--card-foreground` `--primary` `--primary-foreground` `--secondary` `--muted` `--muted-foreground` `--accent` `--destructive` `--success` `--border` `--input` `--ring` `--chart-1` `--chart-2` `--chart-3` `--chart-4` `--chart-5` `--radius`
 
 ## CSP を付ける場合
 
@@ -87,9 +87,10 @@ import { PartView } from "@sztk/ui-parts-renderer/react";
 
 - `script-src`: アプリ自身の分に加えて `'sha256-<JAIL_SCRIPT_SHA256>'`(`.` から export)
 - `worker-src`: `blob:`
-- `style-src`: `'unsafe-inline'`(ボタンまわりと、部品の `style` に必要)
+- `style-src`: `'unsafe-inline'`(ボタンまわりと、部品の `style` に必要)。同じ指定に nonce やハッシュがあると `'unsafe-inline'` は無視されます
+- `img-src`: 部品が表示する画像の配信元(`https:` など)
 
-足りないと、部品は代替の文章になります。
+`script-src` か `worker-src` が足りないと、部品は代替の文章になります。`style-src` と `img-src` が足りない場合は、部品は表示され、見た目や画像が欠けます。
 
 ## 契約の版
 

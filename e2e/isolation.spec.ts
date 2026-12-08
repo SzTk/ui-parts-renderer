@@ -5,12 +5,16 @@ import { ATTACKER, IMAGE, leaks, open, part, reply, show } from "./helpers";
 
 let current: object;
 
-/** Opens the test page; `callTool` then draws this part with some arguments. */
+/**
+ * Opens the test page; `callTool` then draws this part with some arguments.
+ * They arrive a few characters at a time, as from a model: partial renders and
+ * queued renders are part of what these tests cover.
+ */
 async function serve(page: Page, definition: object) {
   current = definition;
   await open(page);
 }
-const callTool = (page: Page, _tool: string, args: object, streamMs?: number) =>
+const callTool = (page: Page, _tool: string, args: object, streamMs = 30) =>
   show(page, current, args, { streamMs });
 
 // Tries every way out; each result appears when "refresh" re-renders.
