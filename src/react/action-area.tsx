@@ -57,7 +57,7 @@ function Answered({ result, actions, args }: Pick<Props, "result" | "actions" | 
   const action = actions.find((a) => a.name === payload.action);
   if (!action) return null;
   return (
-    <div className="uip-actions uip-sends" data-action-area>
+    <div className="uip-sends uip-answered" data-action-area>
       操作: {actionName(action)} ／ 送った内容: <bdi>{describePayload(action, payload, args)}</bdi>
     </div>
   );

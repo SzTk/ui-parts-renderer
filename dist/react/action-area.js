@@ -23,5 +23,5 @@ function Answered({ result, actions, args }) {
     const action = actions.find((a) => a.name === payload.action);
     if (!action)
         return null;
-    return (_jsxs("div", { className: "uip-actions uip-sends", "data-action-area": true, children: ["\u64CD\u4F5C: ", actionName(action), " \uFF0F \u9001\u3063\u305F\u5185\u5BB9: ", _jsx("bdi", { children: describePayload(action, payload, args) })] }));
+    return (_jsxs("div", { className: "uip-sends uip-answered", "data-action-area": true, children: ["\u64CD\u4F5C: ", actionName(action), " \uFF0F \u9001\u3063\u305F\u5185\u5BB9: ", _jsx("bdi", { children: describePayload(action, payload, args) })] }));
 }

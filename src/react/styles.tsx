@@ -6,6 +6,7 @@ const CSS = `
 .uip-fallback { font-size: 0.875rem; line-height: 1.25rem; color: var(--muted-foreground, #666); }
 .uip-note { font-size: 0.75rem; line-height: 1rem; }
 .uip-actions { margin-top: 0.25rem; display: flex; flex-direction: column; gap: 0.25rem; }
+.uip-answered { margin-top: 0.25rem; }
 .uip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .uip-button {
   font: inherit; font-size: 0.875rem; font-weight: 500; line-height: 1.25rem; cursor: pointer;

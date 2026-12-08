@@ -1,6 +1,6 @@
 {
   "name": "@sztk/ui-parts-renderer",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Checks, isolates and draws UI parts fetched from a registry",
   "license": "UNLICENSED",
   "type": "module",

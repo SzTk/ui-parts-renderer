@@ -49,3 +49,14 @@ test("a cut-off call loads no URL", async ({ page }) => {
   await page.waitForTimeout(500);
   expect(asked).toEqual([]);
 });
+
+// The label and the values are one sentence, not stacked pieces.
+test("what was sent reads as one line", async ({ page }) => {
+  await open(page);
+  await show(page, button("done"), {});
+  await page.getByRole("button", { name: "送る" }).click();
+  const line = page.locator("[data-action-area]");
+  await expect(line).toContainText("操作: ok ／ 送った内容: なし");
+  await expect(line).toHaveCSS("display", "block");
+  expect((await line.boundingBox())!.height).toBeLessThan(24);
+});
