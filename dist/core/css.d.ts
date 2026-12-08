@@ -1,0 +1,5 @@
+export declare const CSS_AT_RULES: readonly ["keyframes", "container", "media", "supports"];
+/** None of these can fetch anything. `url`, `image-set`, `src` and `attr` are absent. */
+export declare const CSS_FUNCTIONS: readonly ["var", "calc", "min", "max", "clamp", "round", "abs", "counter", "counters", "rgb", "rgba", "hsl", "hsla", "hwb", "lab", "lch", "oklab", "oklch", "color-mix", "light-dark", "linear-gradient", "radial-gradient", "conic-gradient", "repeating-linear-gradient", "repeating-radial-gradient", "translate", "translatex", "translatey", "translatez", "translate3d", "rotate", "rotatex", "rotatey", "rotatez", "scale", "scalex", "scaley", "scale3d", "skew", "skewx", "skewy", "matrix", "perspective", "circle", "ellipse", "inset", "polygon", "cubic-bezier", "steps", "linear", "repeat", "minmax", "fit-content", "blur", "brightness", "contrast", "drop-shadow", "grayscale", "hue-rotate", "invert", "opacity", "saturate", "sepia", "not", "is", "where", "has", "nth-child", "nth-of-type", "nth-last-child", "nth-last-of-type", "style"];
+/** Why this CSS may not be used, or null when it may. */
+export declare function checkCss(text: string): string | null;
