@@ -49,8 +49,10 @@ const { parts, errors } = await loadParts(lock, registryReader(urlOrDirectory), 
 `lock` は、受け入れた版のハッシュです。一致しないファイルは読み込みません。
 
 ```json
-{ "parts": [{ "id": "…", "version": "1.0.0", "sha256": { "manifest": "…", "schema": "…", "part": "…" } }] }
+{ "parts": [{ "id": "…", "version": "1.0.0", "sha256": { "manifest": "…", "schema": "…", "html": "…", "css": "…" } }] }
 ```
+
+`sha256` には、部品が持つファイルを書きます。`manifest` と `schema` は必須で、`part`(part.js)と `html`(part.html)の少なくとも一方が要ります。`css`(part.css)は `html` があるときだけです。書いていないファイルは読みません。
 
 画面側では、ツール呼び出しごとに描きます。
 
@@ -69,7 +71,7 @@ import { PartView } from "@sztk/ui-parts-renderer/react";
 
 `showProblems` と `onProblem` で、表示できなかった理由と捨てられた物を受け取れます(プレビュー向け)。
 
-レジストリで登録を受け付けるときは、`checkPart(id, version, { manifest, schema, part }, { requireCurrent: true })` で形式を検査します。コードは実行しないので、動くかどうかはプレビューで確かめます。
+レジストリで登録を受け付けるときは、`checkPart(id, version, { manifest, schema, part, html, css }, { requireCurrent: true })` で形式を検査します(持たないファイルは省きます)。テンプレートと CSS の誤りは、ここで理由つきで拒みます。部品のコードは実行しないので、動くかどうかはプレビューで確かめます。
 
 ## ランタイムの義務
 

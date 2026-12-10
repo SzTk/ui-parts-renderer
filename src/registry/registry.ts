@@ -4,24 +4,38 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { CONTRACT } from "../core/contract.js";
+import { templateCode } from "../core/template-runtime.js";
+import { checkTemplate, parseTemplate } from "../core/template.js";
 import type { PartDefinition, UserAction } from "../core/types.js";
+
+/**
+ * One value per file of a part. A part is drawn by part.js, or by part.html
+ * (with part.css and part.js beside it if it needs them).
+ */
+type Files<T> = { manifest: T; schema: T; part?: T; html?: T; css?: T };
 
 export type LockEntry = {
   id: string;
   version: string;
-  sha256: { manifest: string; schema: string; part: string };
+  sha256: Files<string>;
 };
 export type Lock = { parts: LockEntry[] };
 
 /** Reads one file of a registry; `path` is "<id>/<version>/<file>". */
 export type ReadFile = (path: string) => Promise<Uint8Array>;
 
-const FILES = { manifest: "manifest.json", schema: "schema.json", part: "part.js" } as const;
+const FILES = {
+  manifest: "manifest.json",
+  schema: "schema.json",
+  part: "part.js",
+  html: "part.html",
+  css: "part.css",
+} as const;
 const MAX_BYTES = 256 * 1024;
 const TIMEOUT_MS = 5000;
 
-/** The text of a part's three files. */
-export type PartFiles = { manifest: string; schema: string; part: string };
+/** The text of a part's files. */
+export type PartFiles = Files<string>;
 
 export type CheckOptions = {
   /** For a registry taking a new part: the manifest must declare `CONTRACT.current`. */
@@ -96,12 +110,12 @@ async function loadPart({ id, version, sha256 }: LockEntry, read: ReadFile) {
     check(actual === sha256[kind], `hash mismatch: ${FILES[kind]}`);
     return new TextDecoder().decode(body);
   };
-  const [manifest, schema, part] = await Promise.all([
-    file("manifest"),
-    file("schema"),
-    file("part"),
-  ]);
-  return checkPart(id, version, { manifest, schema, part });
+  // Only what the lock pins is read: a file it does not name is not part of it.
+  const kinds = (Object.keys(FILES) as (keyof typeof FILES)[]).filter(
+    (kind) => kind === "manifest" || kind === "schema" || sha256[kind] !== undefined,
+  );
+  const texts = await Promise.all(kinds.map(async (kind) => [kind, await file(kind)]));
+  return checkPart(id, version, Object.fromEntries(texts) as PartFiles);
 }
 
 function checkId(id: string, version: string): void {
@@ -120,7 +134,11 @@ export function checkPart(
   { requireCurrent = false, reservedNames = [] }: CheckOptions = {},
 ): PartDefinition {
   checkId(id, version);
-  for (const text of [files.manifest, files.schema, files.part]) {
+  for (const kind of ["manifest", "schema"] as const) {
+    check(typeof files[kind] === "string", `${FILES[kind]} is required`);
+  }
+  for (const text of Object.values(files)) {
+    if (text === undefined) continue;
     check(new TextEncoder().encode(text).byteLength <= MAX_BYTES, "file too large");
   }
   const manifest = JSON.parse(files.manifest);
@@ -189,8 +207,30 @@ export function checkPart(
     parameters: schema.parameters,
     userActions,
     fallback: manifest.fallback.text,
-    code: files.part,
+    code: partCode(files, contract),
   } satisfies PartDefinition;
+}
+
+/** What runs in the Worker: part.js itself, or the code that draws part.html. */
+function partCode({ part, html, css }: PartFiles, contract: number): string {
+  // A blank part.js draws nothing, so it counts as none.
+  const script = part?.trim() ? part : undefined;
+  check(html !== undefined || script !== undefined, "part.js or part.html is required");
+  if (html === undefined) {
+    check(css === undefined, "part.css needs part.html; part.js has <style> for its CSS");
+    return script!;
+  }
+  check(contract >= 2, "part.html needs contract 2");
+
+  let root;
+  try {
+    root = parseTemplate(html);
+  } catch (error) {
+    throw new Error(`part.html ${(error as Error).message}`);
+  }
+  const [problem] = checkTemplate(root, css ?? "");
+  if (problem) throw new Error(problem.startsWith("part.css") ? problem : `part.html ${problem}`);
+  return templateCode(root, css ?? "", script);
 }
 
 // The host reads these while it draws: a wrong type would break the page.

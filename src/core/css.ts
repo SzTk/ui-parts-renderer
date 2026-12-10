@@ -97,7 +97,8 @@ export function checkCss(text: string): string | null {
   for (const [, name] of text.matchAll(/@([-\w\u0080-￿]*)/g)) {
     if (!atRules.has(name.toLowerCase())) return `@${name}`;
   }
-  for (const [, name] of text.matchAll(/([-\w\u0080-￿]+)\(/g)) {
+  // Only where a word starts, or a long word is scanned from each of its letters.
+  for (const [, name] of text.matchAll(/(?<![-\w\u0080-￿])([-\w\u0080-￿]+)\(/g)) {
     if (!functions.has(name.toLowerCase())) return `${name}()`;
   }
   return FORBIDDEN.find((word) => text.toLowerCase().includes(word)) ?? null;

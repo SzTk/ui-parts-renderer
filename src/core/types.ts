@@ -34,7 +34,10 @@ export type PartDefinition = {
   userActions: UserAction[];
   /** Text shown when the part cannot be drawn; `{arg}` is replaced. */
   fallback: string;
-  /** Source of part.js. Only ever executed inside the jail. */
+  /**
+   * part.js, or what draws part.html (with its part.css and part.js). Only ever
+   * executed inside the jail.
+   */
   code: string;
 };
 

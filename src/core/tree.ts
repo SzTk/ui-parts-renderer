@@ -52,7 +52,7 @@ const HTML_TAGS = [
   "textarea",
   "label",
 ] as const;
-const SVG_TAGS = [
+export const SVG_TAGS = [
   "svg",
   "g",
   "path",
@@ -121,15 +121,15 @@ export const ATTRIBUTES: Record<string, readonly string[]> = {
   svg: SVG_ATTRIBUTES,
 };
 
-const INPUT_TYPES = ["text", "number", "date", "radio", "checkbox"];
+export const INPUT_TYPES = ["text", "number", "date", "radio", "checkbox"];
 const CONTROLS = new Set(["input", "select", "textarea"]);
-const VOID = new Set(["br", "hr", "img", "input"]);
+export const VOID: ReadonlySet<string> = new Set(["br", "hr", "img", "input"]);
 
 const MAX_NODES = 5000;
 const MAX_DEPTH = 30;
 const MAX_TEXT = 5000;
 const MAX_PATH = 20_000;
-const MAX_STYLE = 20_000;
+export const MAX_STYLE = 20_000;
 const MAX_STYLES = 10;
 const MAX_LABEL = 40;
 const MAX_WARNINGS = 20;

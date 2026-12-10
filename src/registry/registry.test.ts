@@ -191,8 +191,9 @@ describe("contract version", () => {
     [{ contract: 1 }, undefined],
     [{ contract: "1" }, "contract must be a whole number"],
     [{ contract: 1.5 }, "contract must be a whole number"],
-    [{ contract: 0 }, "needs contract 0; this renderer supports 1 to 1"],
-    [{ contract: 2 }, "needs contract 2; this renderer supports 1 to 1"],
+    [{ contract: 0 }, "needs contract 0; this renderer supports 1 to 2"],
+    [{ contract: 2 }, undefined],
+    [{ contract: 3 }, "needs contract 3; this renderer supports 1 to 2"],
   ])("manifest %o", async (manifest, reason) => {
     const { lock, read } = fixture(["a", { manifest }], "b");
     const { parts, errors } = await loadParts(lock, read);
@@ -229,9 +230,9 @@ describe("checkPart", () => {
   test("can demand that the current contract is declared", () => {
     const options = { requireCurrent: true };
     expect(() => checkPart("demo", "1.0.0", files(), options)).toThrow(
-      "contract must be declared as 1",
+      "contract must be declared as 2",
     );
-    expect(checkPart("demo", "1.0.0", files({ contract: 1 }), options).id).toBe("demo");
+    expect(checkPart("demo", "1.0.0", files({ contract: 2 }), options).id).toBe("demo");
   });
 
   test("refuses what a runtime could not load", () => {
@@ -241,6 +242,57 @@ describe("checkPart", () => {
     );
     expect(() => checkPart("demo", "1.0.0", files({}, "あ".repeat(90_000)))).toThrow(
       "file too large",
+    );
+  });
+});
+
+const files = (manifest: object, extra: object) => ({
+  manifest: JSON.stringify({ id: "t", version: "1.0.0", userActions: [], fallback: { text: "t" }, ...manifest }),
+  schema: JSON.stringify({ name: "t", description: "d", parameters: { type: "object" } }),
+  ...extra,
+});
+
+describe("template parts", () => {
+  test("composes part.html, part.css and part.js into the code", () => {
+    const part = checkPart("t", "1.0.0", files({ contract: 2 }, { html: "<p>{{ args.a }}</p>", css: "p{}" }));
+    expect(part.code).not.toContain("<p>");
+    expect(part.code).toContain('"tag":"p"');
+  });
+
+  test.each([
+    [{}, { html: "<p></p>" }, "contract 2"],
+    [{ contract: 2 }, {}, "part.js or part.html"],
+    [{ contract: 2 }, { css: "p{}" }, "part.js or part.html"],
+    [{}, { part: " \n" }, "part.js or part.html"],
+    [{ contract: 2 }, { part: "x", css: "p{}" }, "part.css"],
+    [{ contract: 2 }, { html: "<p onclick=\"x\"></p>" }, "onclick"],
+    [{ contract: 3 }, { part: "x" }, "needs contract 3"],
+  ])("rejects %j %j", (manifest, extra, reason) => {
+    expect(() => checkPart("t", "1.0.0", files(manifest, extra))).toThrow(reason);
+  });
+
+  test.each(["manifest", "schema"])("requires %s.json", (kind) => {
+    const source: Record<string, string> = files({}, { part: "x" });
+    delete source[kind];
+    expect(() => checkPart("t", "1.0.0", source as any)).toThrow(`${kind}.json is required`);
+  });
+
+  test("keeps accepting a script part of contract 1", () => {
+    expect(checkPart("t", "1.0.0", files({}, { part: "x" })).code).toBe("x");
+  });
+
+  test("reads only the files the lock pins", async () => {
+    const source = files({ contract: 2 }, { html: "<p></p>" });
+    const sha256 = { manifest: sha(source.manifest), schema: sha(source.schema), html: sha("<p></p>") };
+    const read = vi.fn(async (path: string) => {
+      const body = { "manifest.json": source.manifest, "schema.json": source.schema, "part.html": "<p></p>" }[path.split("/")[2]];
+      if (body === undefined) throw new Error(`unpinned ${path}`);
+      return new TextEncoder().encode(body);
+    });
+    const { errors } = await loadParts({ parts: [{ id: "t", version: "1.0.0", sha256 }] }, read);
+    expect(errors).toEqual([]);
+    expect(read.mock.calls.map(([p]) => p).sort()).toEqual(
+      ["t/1.0.0/manifest.json", "t/1.0.0/part.html", "t/1.0.0/schema.json"],
     );
   });
 });
