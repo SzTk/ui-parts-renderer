@@ -2,7 +2,8 @@
 // parsed once, where the part is loaded, into a tree whose tags and attribute
 // names are fixed text; only values are computed later. A value is never read as
 // markup. The tree is plain JSON: template-runtime.ts draws it in the Worker.
-import { VOID } from "./tree.js";
+import { checkCss } from "./css.js";
+import { ATTRIBUTES, INPUT_TYPES, MAX_STYLE, SVG_TAGS, TAGS, VOID } from "./tree.js";
 
 export type BinaryOp =
   | "+"
@@ -374,4 +375,61 @@ export function parseTemplate(source: string): TemplateElement {
     throw new Error(`${line}行目: ルートは、if や each のない要素1つにしてください`);
   }
   return only;
+}
+
+/**
+ * What the host would drop whatever the arguments are, so it can be said before
+ * the part ever runs. An aid for its author, not a safeguard: tree.ts still
+ * checks everything the Worker sends.
+ */
+export function checkTemplate(root: TemplateElement, css: string): string[] {
+  const problems: string[] = [];
+
+  const walk = (el: TemplateElement) => {
+    const report = (message: string) => problems.push(`${el.line}行目: ${message}`);
+    if (el.tag === "template") {
+      if (el.attrs.length > 0) report("<template> に付けられるのは if と each だけです");
+    } else if (el.tag === "style") {
+      report("<style> は使わず、CSS は part.css に書いてください");
+      return;
+    } else if (!(TAGS as readonly string[]).includes(el.tag)) {
+      report(`<${el.tag}> は使えないタグです`);
+    } else {
+      const svg = (SVG_TAGS as readonly string[]).includes(el.tag);
+      const own = (svg ? ATTRIBUTES.svg : ATTRIBUTES[el.tag]) ?? [];
+      const allowed = [...ATTRIBUTES["*"], ...own];
+      for (const [name, pieces] of el.attrs) {
+        const fixed = pieces.every((p) => typeof p === "string") ? pieces.join("") : undefined;
+        if (!allowed.includes(name)) report(`<${el.tag}> の ${name} は使えない属性です`);
+        else if (name === "src" || name === "href") {
+          // Only a URL the agent passed is used, so nothing may be added to it.
+          if (pieces.length !== 1 || typeof pieces[0] === "string") {
+            report(`${name} には {{ }} を1つだけ書きます(使えるのは引数の URL だけです)`);
+          }
+        } else if (fixed !== undefined && name === "style") {
+          const reason = checkCss(fixed);
+          if (reason) report(`style が使えません(${reason})`);
+        } else if (fixed !== undefined && el.tag === "input" && name === "type") {
+          if (!INPUT_TYPES.includes(fixed)) report(`input の type="${fixed}" は使えません`);
+        }
+      }
+      const control = el.tag === "input" || el.tag === "select" || el.tag === "textarea";
+      if (control && !el.attrs.some(([name]) => name === "name")) {
+        report(`<${el.tag}> には name が必要です`);
+      }
+    }
+    for (const child of el.children) if (!("text" in child)) walk(child);
+  };
+  walk(root);
+
+  if (css) {
+    const reason = checkCss(css);
+    if (reason) problems.push(`part.css: 使えない書き方があります(${reason})`);
+    if (css.length > MAX_STYLE) problems.push(`part.css: ${MAX_STYLE} 文字までです`);
+    // The CSS goes inside the root, which these cannot hold.
+    if (VOID.has(root.tag)) {
+      problems.push(`part.css: ルートが <${root.tag}> の場合は使えません。div で包んでください`);
+    }
+  }
+  return problems;
 }

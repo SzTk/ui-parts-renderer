@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { parseTemplate } from "./template";
+import { checkTemplate, parseTemplate } from "./template";
 
 describe("parseTemplate", () => {
   test("keeps tags and attribute names as fixed text", () => {
@@ -55,5 +55,34 @@ describe("parseTemplate", () => {
     expect(() => parseTemplate("<div>\n<p>{{ ) }}</p></div>")).toThrow("2行目");
     expect(() => parseTemplate(`<p>{{ ${"(".repeat(200)}1${")".repeat(200)} }}</p>`)).toThrow("深");
     expect(() => parseTemplate("<div>".repeat(40) + "</div>".repeat(40))).toThrow("深");
+  });
+});
+
+describe("checkTemplate", () => {
+  test.each([
+    ["<div><script></script></div>", "<script>"],
+    ["<div><style>a{}</style></div>", "part.css"],
+    ['<div><button onclick="x()">a</button></div>', "onclick"],
+    ['<div><img src="https://evil.test/p.png"></div>', "src"],
+    ['<div><a href="https://evil.test/?q={{ args.q }}">a</a></div>', "href"],
+    ['<div style="background: url(x)">a</div>', "url()"],
+    ['<div><input type="password" name="p"></div>', "password"],
+    ["<div><input></div>", "name"],
+    ['<div><template class="a"><p></p></template></div>', "<template>"],
+  ])("reports %s", (source, word) => {
+    expect(checkTemplate(parseTemplate(source), "").join("\n")).toContain(word);
+  });
+
+  test("accepts URLs that come from data, and reports bad CSS", () => {
+    const root = parseTemplate('<div><img src="{{ args.src }}" alt="a"></div>');
+    expect(checkTemplate(root, ".a { color: var(--foreground); }")).toEqual([]);
+    expect(checkTemplate(root, "@import 'x';")[0]).toContain("part.css");
+    expect(checkTemplate(root, "a".repeat(20_001))[0]).toContain("part.css");
+  });
+
+  test("refuses part.css under a root that cannot hold it", () => {
+    const root = parseTemplate('<img src="{{ args.src }}" alt="a">');
+    expect(checkTemplate(root, "img {}")[0]).toContain("part.css");
+    expect(checkTemplate(root, "")).toEqual([]);
   });
 });
