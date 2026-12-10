@@ -68,7 +68,6 @@ type Token = { kind: "num" | "str" | "id" | "op"; value: string };
 const TOKEN =
   /\s*(?:(\d+(?:\.\d+)?)|"((?:[^"\\]|\\[\s\S])*)"|'((?:[^'\\]|\\[\s\S])*)'|([A-Za-z_$][\w$]*)|(\}\}|===|!==|==|!=|<=|>=|&&|\|\||\?\?|[()[\].?:!<>+\-]))/y;
 
-const unescape = (text: string) => text.replace(/\\([\s\S])/g, "$1");
 
 /**
  * Reads one expression from `source` at `start`. With `closed`, it ends at `}}`,
@@ -103,6 +102,11 @@ function readExpression(
             : { kind: "op", value: m[5] };
     return { token, end: TOKEN.lastIndex };
   };
+  // Only quotes and the backslash: "\n" would otherwise be drawn as "n".
+  const unescape = (text: string) =>
+    text.replace(/\\([\s\S])/g, (_, c: string) =>
+      c === '"' || c === "'" || c === "\\" ? c : fail(`文字列の \\${c} は使えません`),
+    );
   const take = (): Token => {
     const next = peek();
     if (!next) return fail("式が途中で終わっています");
@@ -227,10 +231,18 @@ export function parseTemplate(source: string): TemplateElement {
   };
   const endRun = () => {
     endPlain();
-    // Space with a line break next to a tag is layout, not text.
-    if (typeof run[0] === "string") run[0] = run[0].replace(/^\s*\n\s*/, "");
-    const last = run.length - 1;
-    if (typeof run[last] === "string") run[last] = (run[last] as string).replace(/\s*\n\s*$/, "");
+    // Space with a line break next to a tag is layout, not text. Not by regular
+    // expression: one anchored at the end takes quadratic time on a long run.
+    const first = run[0];
+    if (typeof first === "string") {
+      const kept = first.trimStart();
+      if (first.slice(0, first.length - kept.length).includes("\n")) run[0] = kept;
+    }
+    const last = run[run.length - 1];
+    if (typeof last === "string") {
+      const kept = last.trimEnd();
+      if (last.slice(kept.length).includes("\n")) run[run.length - 1] = kept;
+    }
     const text = run.map((p) => (typeof p === "string" ? decode(p) : p)).filter((p) => p !== "");
     run = [];
     if (text.length === 0) return;
@@ -314,10 +326,11 @@ export function parseTemplate(source: string): TemplateElement {
         const fail = failAt(where, `${attribute}="${value.slice(0, 40)}": `);
         if (attribute === "if") el.if = readExpression(value, 0, false, fail).expr;
         else {
-          const m = /^\s*([A-Za-z_$][\w$]*)\s*(?:,\s*([A-Za-z_$][\w$]*))?\s+in\s+([\s\S]+)$/.exec(
+          // No two neighbouring parts may both take the same space.
+          const m = /^\s*([A-Za-z_$][\w$]*)(?:\s*,\s*([A-Za-z_$][\w$]*))?\s+in\s+([\s\S]+)$/.exec(
             value,
           );
-          if (!m) failAt(where)(`each="${value}" は「x in 式」の形で書いてください`);
+          if (!m) failAt(where)(`each="${value.slice(0, 40)}" は「x in 式」の形で書いてください`);
           const [, item, index, list] = m!;
           el.each = { item, list: readExpression(list, 0, false, fail).expr };
           if (index) el.each.index = index;
@@ -407,8 +420,12 @@ export function checkTemplate(root: TemplateElement, css: string): string[] {
             report(`${name} には {{ }} を1つだけ書きます(使えるのは引数の URL だけです)`);
           }
         } else if (fixed !== undefined && name === "style") {
-          const reason = checkCss(fixed);
-          if (reason) report(`style が使えません(${reason})`);
+          // Too long is said without reading it, as the host does.
+          if (fixed.length > MAX_STYLE) report(`style は ${MAX_STYLE} 文字までです`);
+          else {
+            const reason = checkCss(fixed);
+            if (reason) report(`style が使えません(${reason})`);
+          }
         } else if (fixed !== undefined && el.tag === "input" && name === "type") {
           if (!INPUT_TYPES.includes(fixed)) report(`input の type="${fixed}" は使えません`);
         }
@@ -423,9 +440,11 @@ export function checkTemplate(root: TemplateElement, css: string): string[] {
   walk(root);
 
   if (css) {
-    const reason = checkCss(css);
-    if (reason) problems.push(`part.css: 使えない書き方があります(${reason})`);
     if (css.length > MAX_STYLE) problems.push(`part.css: ${MAX_STYLE} 文字までです`);
+    else {
+      const reason = checkCss(css);
+      if (reason) problems.push(`part.css: 使えない書き方があります(${reason})`);
+    }
     // The CSS goes inside the root, which these cannot hold.
     if (VOID.has(root.tag)) {
       problems.push(`part.css: ルートが <${root.tag}> の場合は使えません。div で包んでください`);

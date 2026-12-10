@@ -52,3 +52,12 @@ describe("checkCss", () => {
     expect(checkCss(css)).toContain(reason);
   });
 });
+
+test("stays quick on a long run of letters, and still finds functions after one", () => {
+  const long = "a".repeat(128 * 1024);
+  const started = Date.now();
+  expect(checkCss(long)).toBeNull();
+  expect(checkCss(`${long}(`)).not.toBeNull();
+  expect(checkCss(`.a { width: calc(1px) } ${long} url(x)`)).toBe("url()");
+  expect(Date.now() - started).toBeLessThan(1000);
+});

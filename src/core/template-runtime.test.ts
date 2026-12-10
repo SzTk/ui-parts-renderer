@@ -61,3 +61,11 @@ describe("templateCode", () => {
     expect(draw("<div>a</div>", {}, { script: "part({ render: () => 1 })" }).type).toBe("error");
   });
 });
+
+// Drawing less than all of it, with nothing said, would mislead the reader.
+test("fails rather than leaving rows out unsaid", () => {
+  const row = Array.from({ length: 40 }, (_, i) => `<b if="o.flag">${i}</b>`).join("");
+  const list = Array.from({ length: 3000 }, (_, i) => ({ flag: i % 500 === 0 }));
+  expect(draw(`<ul><li each="o in args.list" if="o.flag">${row}</li></ul>`, { list }).type).toBe("tree");
+  expect(draw(`<ul><li each="o in args.list">${row}</li></ul>`, { list }).type).toBe("error");
+});

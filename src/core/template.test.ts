@@ -86,3 +86,39 @@ describe("checkTemplate", () => {
     expect(checkTemplate(root, "")).toEqual([]);
   });
 });
+
+// A registry parses and checks what anyone uploads: up to 256 KB must not stall it.
+describe("on large input", () => {
+  const n = 128 * 1024;
+  const quick = (work: () => unknown) => {
+    const started = Date.now();
+    try {
+      work();
+    } catch {
+      // Refusing is fine, as long as it is quick.
+    }
+    expect(Date.now() - started).toBeLessThan(1000);
+  };
+
+  test("reads long runs of space in text and in each", () => {
+    quick(() => parseTemplate(`<div>x${" ".repeat(n)}x</div>`));
+    quick(() => parseTemplate(`<div><p each="a${" ".repeat(n)}b"></p></div>`));
+  });
+
+  test("refuses long CSS without scanning it", () => {
+    const root = parseTemplate("<div></div>");
+    quick(() => expect(checkTemplate(root, "a".repeat(n))[0]).toContain("part.css"));
+    const styled = parseTemplate(`<div style="${"a".repeat(n)}"></div>`);
+    quick(() => expect(checkTemplate(styled, "")[0]).toContain("style"));
+  });
+
+  test("keeps an error short", () => {
+    expect(() => parseTemplate(`<p><br each="${"z".repeat(n)}"></p>`)).toThrow(/^.{1,200}$/s);
+  });
+});
+
+test("keeps only the escapes it understands", () => {
+  const root = parseTemplate(String.raw`<p>{{ "q\"q" }}{{ 'a\\b' }}</p>`);
+  expect(root.children).toEqual([{ text: [["lit", 'q"q'], ["lit", "a\\b"]] }]);
+  expect(() => parseTemplate(String.raw`<p>{{ "a\nb" }}</p>`)).toThrow("\\n");
+});

@@ -51,7 +51,13 @@ const __template = (() => {
   const joined = (pieces, scope) =>
     pieces.map((p) => (typeof p === "string" ? p : str(value(p, scope)))).join("");
 
-  const spend = (budget) => budget.nodes > 0 && budget.steps-- > 0;
+  // False once the host's limit is reached, which it reports itself. Running out
+  // of steps first would leave things out with nothing said, so that is an error.
+  const spend = (budget) => {
+    if (budget.nodes <= 0) return false;
+    if (budget.steps-- <= 0) throw new Error("too much to draw");
+    return true;
+  };
 
   const draw = (nodes, scope, out, budget) => {
     for (const node of nodes) {
