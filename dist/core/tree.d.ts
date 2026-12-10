@@ -18,8 +18,12 @@ export type View = {
     /** What was dropped and why, for the part's author. */
     warnings: string[];
 };
+export declare const SVG_TAGS: readonly ["svg", "g", "path", "rect", "circle", "ellipse", "line", "polyline", "polygon", "text", "tspan"];
 export declare const TAGS: readonly ["div", "span", "p", "h3", "h4", "strong", "em", "small", "br", "hr", "ul", "ol", "li", "figure", "figcaption", "table", "caption", "thead", "tbody", "tr", "th", "td", "img", "a", "button", "input", "select", "option", "textarea", "label", "svg", "g", "path", "rect", "circle", "ellipse", "line", "polyline", "polygon", "text", "tspan", "style"];
 /** Attribute names by tag; `*` applies to all, `svg` to every SVG tag. */
 export declare const ATTRIBUTES: Record<string, readonly string[]>;
+export declare const INPUT_TYPES: string[];
+export declare const VOID: ReadonlySet<string>;
+export declare const MAX_STYLE = 20000;
 export declare function textContent(node: UiNode): string;
 export declare function sanitizeTree(raw: unknown, urls: Set<string>): View | null;

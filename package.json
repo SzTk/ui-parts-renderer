@@ -1,6 +1,6 @@
 {
   "name": "@sztk/ui-parts-renderer",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Checks, isolates and draws UI parts fetched from a registry",
   "license": "Apache-2.0",
   "type": "module",
