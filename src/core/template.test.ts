@@ -1,0 +1,59 @@
+import { describe, expect, test } from "vitest";
+import { parseTemplate } from "./template";
+
+describe("parseTemplate", () => {
+  test("keeps tags and attribute names as fixed text", () => {
+    expect(parseTemplate(`<div class="c {{ args.x }}">{{ args.y ?? "…" }}</div>`)).toEqual({
+      tag: "div",
+      line: 1,
+      attrs: [["class", ["c ", ["get", ["name", "args"], ["lit", "x"]]]]],
+      children: [{ text: [["??", ["get", ["name", "args"], ["lit", "y"]], ["lit", "…"]]] }],
+    });
+  });
+
+  test("reads {{ }} as one unit, even with < > and braces inside", () => {
+    const root = parseTemplate(`<p>{{ a < b ? "}}" : "<i>" }}</p>`);
+    expect(root.children).toEqual([
+      { text: [["?", ["<", ["name", "a"], ["name", "b"]], ["lit", "}}"], ["lit", "<i>"]]] },
+    ]);
+  });
+
+  test("reads if, each and void elements", () => {
+    const root = parseTemplate(`<ul><li each="o, i in args.list" if="o"><br>{{ i }}</li></ul>`);
+    const li = root.children[0] as any;
+    expect(li.each).toMatchObject({ item: "o", index: "i" });
+    expect(li.if).toEqual(["name", "o"]);
+    expect(li.children[0]).toMatchObject({ tag: "br", children: [] });
+  });
+
+  test("drops layout space only where it touches a tag", () => {
+    const root = parseTemplate("<p>\n  a\n  {{ b }}\n</p>");
+    expect(root.children).toEqual([{ text: ["a\n  ", ["name", "b"]] }]);
+  });
+
+  test("decodes entities and removes comments", () => {
+    expect(parseTemplate("<p><!-- x -->&lt;a&gt; &amp;</p>").children).toEqual([{ text: ["<a> &"] }]);
+  });
+
+  test.each([
+    ["<div><p>a</div>", "</div>"],
+    ["<div class=x></div>", "引用符"],
+    ['<div class="a" class="b"></div>', "2回"],
+    ['<div {{ a }}="1"></div>', "属性"],
+    ["<p>a</p><p>b</p>", "1つ"],
+    ["text", "1つ"],
+    ['<p each="a in b">x</p>', "1つ"],
+    ["<p>{{ a.b( }}</p>", "{{"],
+    ["<p>{{ a.toString() }}</p>", "{{"],
+    ["<p>{{ a = 1 }}</p>", "{{"],
+    ['<ul><li each="x of y"></li></ul>', "each"],
+  ])("rejects %s", (source, message) => {
+    expect(() => parseTemplate(source)).toThrow(message);
+  });
+
+  test("names the line, and limits nesting", () => {
+    expect(() => parseTemplate("<div>\n<p>{{ ) }}</p></div>")).toThrow("2行目");
+    expect(() => parseTemplate(`<p>{{ ${"(".repeat(200)}1${")".repeat(200)} }}</p>`)).toThrow("深");
+    expect(() => parseTemplate("<div>".repeat(40) + "</div>".repeat(40))).toThrow("深");
+  });
+});

@@ -123,7 +123,7 @@ export const ATTRIBUTES: Record<string, readonly string[]> = {
 
 const INPUT_TYPES = ["text", "number", "date", "radio", "checkbox"];
 const CONTROLS = new Set(["input", "select", "textarea"]);
-const VOID = new Set(["br", "hr", "img", "input"]);
+export const VOID: ReadonlySet<string> = new Set(["br", "hr", "img", "input"]);
 
 const MAX_NODES = 5000;
 const MAX_DEPTH = 30;
