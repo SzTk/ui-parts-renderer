@@ -73,6 +73,8 @@ import { PartView } from "@sztk/ui-parts-renderer/react";
 
 レジストリで登録を受け付けるときは、`checkPart(id, version, { manifest, schema, part, html, css }, { requireCurrent: true })` で形式を検査します(持たないファイルは省きます)。テンプレートと CSS の誤りは、ここで理由つきで拒みます。部品のコードは実行しないので、動くかどうかはプレビューで確かめます。
 
+`manifest.json` と `schema.json` の JSON Schema は、`@sztk/ui-parts-renderer/manifest.schema.json` と `schema.schema.json` から読めます(`./registry` からは `MANIFEST_SCHEMA` と `TOOL_SCHEMA`)。`contract` の値は `CONTRACT.current` です。説明書は `@sztk/ui-parts-renderer/AUTHORING.md` です。
+
 ## ランタイムの義務
 
 守りと表示は、次を満たすことが前提です。

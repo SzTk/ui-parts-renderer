@@ -29,6 +29,12 @@
 
 公開した版のファイルは書き換えないでください。直すときは新しい版を出し、古い版も配信し続けます。
 
+`manifest.json` と `schema.json` の形式は、JSON Schema(draft-07)でも配っています。パッケージの `@sztk/ui-parts-renderer/manifest.schema.json` と `@sztk/ui-parts-renderer/schema.schema.json` です。
+
+- 新しく登録する部品の基準です。`contract` は必須で、値は現在の契約の版だけです。取り込み済みの古い部品は通らないことがあります
+- 知らないキーは禁じません。キーの打ち間違いは見つからないので注意してください
+- フォルダ名と `id` `version` の一致、アプリが使っているツール名、テンプレートの誤りは表せません。登録の検査で調べます
+
 ## 最小の例(利用者に選ばせる部品)
 
 `schema.json`
