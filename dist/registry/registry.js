@@ -108,7 +108,9 @@ export function checkPart(id, version, files, { requireCurrent = false, reserved
     check(contract >= min && contract <= current, `needs contract ${contract}; this renderer supports ${min} to ${current}`);
     check(!requireCurrent || manifest.contract === current, `contract must be declared as ${current}`);
     check(manifest.id === id && manifest.version === version, "manifest is for another part");
-    check(/^[A-Za-z0-9_-]{1,64}$/.test(schema.name), "invalid tool name");
+    // A missing name or a number would pass the pattern as text.
+    const named = typeof schema.name === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(schema.name);
+    check(named, "invalid tool name");
     check(!reservedNames.includes(schema.name), `tool name "${schema.name}" is already taken`);
     check(typeof schema.description === "string", "missing description");
     check(schema.parameters?.type === "object", "parameters must be an object schema");
