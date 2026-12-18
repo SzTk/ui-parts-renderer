@@ -23,7 +23,7 @@ const field: JSONSchema7 = {
   type: "object",
   required: ["type"],
   properties: {
-    type: { type: "string", enum: ["string", "array"] },
+    type: { type: "string", enum: ["string", "array", "image"] },
     title: { type: "string" },
     maxLength: count,
     minItems: count,
@@ -32,6 +32,7 @@ const field: JSONSchema7 = {
   },
   anyOf: [
     { properties: { type: { const: "string" } } },
+    { properties: { type: { const: "image" } } },
     {
       required: ["items"],
       properties: {

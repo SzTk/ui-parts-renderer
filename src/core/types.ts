@@ -13,6 +13,7 @@ export type PayloadProperty = {
   labelFrom?: LabelFrom;
 } & (
   | { type: "string"; maxLength?: number }
+  | { type: "image" }
   | { type: "array"; items: { type: "string" }; minItems?: number; maxItems?: number }
 );
 
@@ -44,4 +45,5 @@ export type PartDefinition = {
 export type PartCatalog = { parts: PartDefinition[]; failed: string[] };
 
 /** Values of the host's form controls, keyed by the control's `name`. */
-export type FormValues = Record<string, string | string[]>;
+export type CameraValue = { kind: "camera"; dataUrl: string };
+export type FormValues = Record<string, string | string[] | CameraValue>;

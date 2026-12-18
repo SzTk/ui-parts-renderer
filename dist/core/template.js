@@ -427,7 +427,7 @@ export function checkTemplate(root, css) {
                         report(`input の type="${fixed}" は使えません`);
                 }
             }
-            const control = el.tag === "input" || el.tag === "select" || el.tag === "textarea";
+            const control = el.tag === "input" || el.tag === "select" || el.tag === "textarea" || el.tag === "camera";
             if (control && !el.attrs.some(([name]) => name === "name")) {
                 report(`<${el.tag}> には name が必要です`);
             }

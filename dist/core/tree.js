@@ -33,6 +33,7 @@ const HTML_TAGS = [
     "option",
     "textarea",
     "label",
+    "camera",
 ];
 export const SVG_TAGS = [
     "svg",
@@ -95,13 +96,14 @@ export const ATTRIBUTES = {
     label: ["for"],
     button: ["data-action", "data-local", "data-arg", "data-variant", "disabled"],
     input: ["type", "name", "placeholder", "value"],
+    camera: ["name"],
     select: ["name", "placeholder"],
     textarea: ["name", "placeholder"],
     option: ["value"],
     svg: SVG_ATTRIBUTES,
 };
 export const INPUT_TYPES = ["text", "number", "date", "radio", "checkbox"];
-const CONTROLS = new Set(["input", "select", "textarea"]);
+const CONTROLS = new Set(["input", "select", "textarea", "camera"]);
 export const VOID = new Set(["br", "hr", "img", "input"]);
 const MAX_NODES = 5000;
 const MAX_DEPTH = 30;

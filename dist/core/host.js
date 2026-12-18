@@ -27,6 +27,7 @@ export function missingRequiredArgs(parameters, args) {
 /** The values of the controls currently on screen; choices only among those offered. */
 export function formValues(root, values) {
     const typed = new Set();
+    const cameras = new Set();
     // Radio buttons and selects give one value, checkboxes any number.
     const single = new Map();
     const many = new Map();
@@ -35,7 +36,9 @@ export function formValues(root, values) {
         if (typeof node === "string")
             return;
         const { tag, attrs, children } = node;
-        if (tag === "textarea")
+        if (tag === "camera")
+            cameras.add(attrs.name);
+        else if (tag === "textarea")
             typed.add(attrs.name);
         else if (tag === "input") {
             if (attrs.type === "radio")
@@ -54,17 +57,28 @@ export function formValues(root, values) {
     walk(root);
     const out = {};
     const given = (name) => (Object.hasOwn(values, name) ? values[name] : undefined);
+    for (const name of cameras) {
+        const v = given(name);
+        if (typeof v === "string")
+            out[name] = { kind: "camera", dataUrl: v };
+    }
     for (const name of typed) {
+        if (cameras.has(name))
+            continue;
         const v = given(name);
         if (typeof v === "string")
             out[name] = v;
     }
     for (const [name, offered] of single) {
+        if (cameras.has(name))
+            continue;
         const v = given(name);
         if (typeof v === "string" && offered.has(v))
             out[name] = v;
     }
     for (const [name, offered] of many) {
+        if (cameras.has(name))
+            continue;
         const v = given(name);
         const picked = Array.isArray(v) ? [...new Set(v)].filter((x) => offered.has(x)) : [];
         if (picked.length > 0)
@@ -100,13 +114,21 @@ export function buildPayload(action, values) {
     const payload = {};
     for (const [key, rule] of Object.entries(action.payload.properties)) {
         const v = Object.hasOwn(values, key) ? values[key] : undefined;
-        // The manifest decides the type, whichever control gave the value.
+        if (rule.type === "image") {
+            if (typeof v === "object" && v !== null && !Array.isArray(v) && v.kind === "camera" &&
+                /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(v.dataUrl) && v.dataUrl.length <= 3_000_000) {
+                payload[key] = v.dataUrl;
+            }
+            continue;
+        }
+        // Camera values must never be treated as ordinary strings or lists.
+        if (v !== undefined && typeof v !== "string" && !Array.isArray(v))
+            continue;
         const list = v === undefined ? [] : Array.isArray(v) ? v : [v];
         const filled = list.filter((x) => x !== "");
         if (rule.type === "string") {
-            if (filled.length === 1) {
+            if (filled.length === 1)
                 payload[key] = filled[0].slice(0, rule.maxLength ?? DEFAULT_MAX_LENGTH);
-            }
         }
         else if (filled.length >= Math.max(1, rule.minItems ?? 0)) {
             payload[key] = filled.slice(0, rule.maxItems);
@@ -125,6 +147,8 @@ export function describePayload(action, payload, args) {
         if (!Object.hasOwn(payload, key))
             return [];
         const value = payload[key];
+        if (rule.type === "image")
+            return [named ? `${rule.title ?? key}: 写真` : "写真"];
         const text = (Array.isArray(value) ? value : [value])
             .map((v) => describeValue(String(v), rule.labelFrom, args))
             .join("、");

@@ -20,7 +20,7 @@
     },
     "contract": {
       "type": "integer",
-      "const": 2
+      "const": 3
     },
     "userActions": {
       "type": "array",
@@ -60,7 +60,8 @@
                       "type": "string",
                       "enum": [
                         "string",
-                        "array"
+                        "array",
+                        "image"
                       ]
                     },
                     "title": {
@@ -114,6 +115,13 @@
                       "properties": {
                         "type": {
                           "const": "string"
+                        }
+                      }
+                    },
+                    {
+                      "properties": {
+                        "type": {
+                          "const": "image"
                         }
                       }
                     },
