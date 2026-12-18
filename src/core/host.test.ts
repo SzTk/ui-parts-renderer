@@ -84,6 +84,22 @@ describe("host", () => {
     expect(buildPayload(reject, { reason: ["a", "b"] })).toEqual({});
   });
 
+  test("camera values cannot be submitted as text or text lists", () => {
+    const values = formValues(form(el("camera", { name: "photo" })), {
+      photo: "data:image/jpeg;base64,/9j/AAAA",
+    });
+    const text: UserAction = { name: "send", payload: { properties: { photo: { type: "string" } }, required: ["photo"] } };
+    const image: UserAction = { name: "send", payload: { properties: { photo: { type: "image" } }, required: ["photo"] } };
+    expect(buildPayload(text, values)).toBeNull();
+    expect(buildPayload(image, values)).toEqual({ photo: "data:image/jpeg;base64,/9j/AAAA" });
+  });
+
+  test("image actions refuse ordinary text and oversized images", () => {
+    const image: UserAction = { name: "send", payload: { properties: { photo: { type: "image" } }, required: ["photo"] } };
+    expect(buildPayload(image, formValues(form(input("text", "photo")), { photo: "data:image/jpeg;base64,/9j/AAAA" }))).toBeNull();
+    expect(buildPayload(image, formValues(form(el("camera", { name: "photo" })), { photo: "data:image/jpeg;base64," + "a".repeat(3_000_000) }))).toBeNull();
+  });
+
   test("describes values by what the agent passed, never hiding one", () => {
     const args = {
       options: [{ id: "a", label: "ベーシック" }, { id: "b", alt: "画像B" }, { id: "c" }],

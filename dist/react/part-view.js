@@ -38,6 +38,9 @@ function Running({ part, args = {}, result, streaming, cutOff, onAction, showPro
     arrived.current ||= !streaming && !cutOff;
     const { frame, view, error, send } = usePartSandbox(part.code, { args, result }, streaming, arrived.current);
     const [values, setValues] = useState({});
+    // Image bytes are not necessarily included in the tool result. Keep the
+    // submitted image locally so the answered part can still show that photo.
+    const [submittedImages, setSubmittedImages] = useState();
     const warnings = view?.warnings.join("\n");
     useEffect(() => {
         if (!warnings)
@@ -52,13 +55,26 @@ function Running({ part, args = {}, result, streaming, cutOff, onAction, showPro
     const interactive = part.userActions.length > 0;
     const canAct = !!onAction && !streaming && result === undefined && !missingRequiredArgs(part.parameters, args);
     const answer = typeof result === "object" && result !== null ? result : undefined;
+    const shownValues = answer && submittedImages && submittedImages.action === answer.action
+        ? { ...answer, ...submittedImages.values }
+        : answer ?? values;
     const controls = {
-        values: answer ?? values,
+        values: shownValues,
         setValue: (name, value) => setValues((v) => ({ ...v, [name]: value })),
         // A display-only part sends nothing, so its controls are always free.
         disabled: interactive && !canAct,
         maxLength: (name) => maxLengthFor(part.userActions, name),
         local: send,
     };
-    return (_jsxs("div", { className: "uip-part", "data-part": part.id, "data-part-state": error !== undefined ? "failed" : view ? "shown" : "loading", children: [frame, error !== undefined ? (_jsx(Failed, { part: part, args: args, result: result, problem: showProblems ? error : undefined })) : (view && (_jsxs(_Fragment, { children: [_jsx(Surface, { view: view, controls: controls }), _jsx(ActionArea, { buttons: view.actions, actions: part.userActions, args: args, values: formValues(view.root, values), result: result, canAct: canAct, onAction: onAction }), showProblems && view.warnings.length > 0 && (_jsx("ul", { className: "uip-problems", "data-part-warnings": true, children: view.warnings.map((w) => (_jsx("li", { children: w }, w))) }))] })))] }));
+    return (_jsxs("div", { className: "uip-part", "data-part": part.id, "data-part-state": error !== undefined ? "failed" : view ? "shown" : "loading", children: [frame, error !== undefined ? (_jsx(Failed, { part: part, args: args, result: result, problem: showProblems ? error : undefined })) : (view && (_jsxs(_Fragment, { children: [_jsx(Surface, { view: view, controls: controls }), _jsx(ActionArea, { buttons: view.actions, actions: part.userActions, args: args, values: formValues(view.root, values), result: result, canAct: canAct, onAction: (action, payload) => {
+                            const definition = part.userActions.find((item) => item.name === action);
+                            const images = {};
+                            for (const [name, rule] of Object.entries(definition?.payload.properties ?? {})) {
+                                if (rule.type === "image" && typeof payload[name] === "string") {
+                                    images[name] = payload[name];
+                                }
+                            }
+                            setSubmittedImages({ action, values: images });
+                            onAction?.(action, payload);
+                        } }), showProblems && view.warnings.length > 0 && (_jsx("ul", { className: "uip-problems", "data-part-warnings": true, children: view.warnings.map((w) => (_jsx("li", { children: w }, w))) }))] })))] }));
 }

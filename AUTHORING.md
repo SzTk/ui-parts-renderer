@@ -68,7 +68,7 @@
 {
   "id": "color-picker",
   "version": "1.0.0",
-  "contract": 2,
+  "contract": 3,
   "userActions": [
     {
       "name": "pick",
@@ -228,7 +228,7 @@ part({
 | 文書         | `div` `span` `p` `h3` `h4` `strong` `em` `small` `br` `hr` `ul` `ol` `li` `figure` `figcaption` |
 | 表           | `table` `caption` `thead` `tbody` `tr` `th` `td`                                                |
 | 画像・リンク | `img` `a`                                                                                       |
-| 操作・入力   | `button` `input` `select` `option` `textarea` `label`                                           |
+| 操作・入力   | `button` `input` `select` `option` `textarea` `label` `camera`                                  |
 | SVG          | `svg` `g` `path` `rect` `circle` `ellipse` `line` `polyline` `polygon` `text` `tspan`           |
 | 見た目       | `style`                                                                                         |
 
@@ -241,6 +241,7 @@ part({
 | `label`              | `for`                                                                                                                                                          |
 | `button`             | `data-action` `data-local` `data-arg` `data-variant` `disabled`                                                                                                |
 | `input`              | `type` `name` `placeholder` `value`                                                                                                                            |
+| `camera`             | `name` (契約 3 以上。撮影 UI はホストが表示)                                                                                                                  |
 | `select` `textarea`  | `name` `placeholder`                                                                                                                                           |
 | `option`             | `value`                                                                                                                                                        |
 | SVG のタグ(位置と形) | `x` `y` `x1` `y1` `x2` `y2` `cx` `cy` `r` `rx` `ry` `dx` `dy` `width` `height` `viewBox` `preserveAspectRatio` `d` `points` `transform`                        |
@@ -384,7 +385,7 @@ part({
 | 項目            | 内容                                                                                               |
 | --------------- | -------------------------------------------------------------------------------------------------- |
 | `id` `version`  | 必須。フォルダ名と同じ                                                                             |
-| `contract`      | 部品が前提にする契約の版。**新しく登録する部品は `2`** を書きます(書いていない部品は 1 とみなします。`part.html` を使う部品は 2 が必須です) |
+| `contract`      | 部品が前提にする契約の版。**新しく登録する部品は `3`** を書きます(書いていない部品は 1 とみなします。`part.html` を使う部品は 2 以上が必須です) |
 | `userActions`   | 必須。表示だけの部品は `[]`                                                                        |
 | `fallback.text` | 必須。部品を表示できないときの文。`{引数名}` は引数の値に置き換わります(配列やオブジェクトは「…」) |
 
@@ -479,3 +480,7 @@ part({
 - どの引数の URL を描くかは部品が選べるので、`data-local` の操作の内容を、引数に URL がある宛先へ伝えること(入力した文字や選択は部品に渡らない)
 - 部品の高さを変えて、下の操作ボタンの位置を動かすこと(`:hover` やアニメーションで、押そうとした位置にボタンが来る、など)
 - 数百 MB の返り値を受け取る間、画面が数秒止まること。部品は呼び出しごとに iframe と Worker を持ち続けるので、長い履歴では起動が遅くなる
+
+## カメラ入力（契約 3）
+
+`<camera name="photo">` または `h("camera", { name: "photo" })` で撮影 UI を指定できます。送信アクションの `payload.properties.photo` を `{ "type": "image" }` にしてください。撮影 UI はホストが部品領域の後に表示し、カメラの許可・撮影・中止を利用者が操作します。取得結果は `onAction` に JPEG の data URL として渡ります（上限 3,000,000 文字）。画像本体をモデルに送るか、メタデータに変換するかはホスト側の責任です。撮影画像の保存・再読み込み後の復元は表示器の責任範囲外です。

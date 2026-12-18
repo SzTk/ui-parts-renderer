@@ -191,9 +191,10 @@ describe("contract version", () => {
     [{ contract: 1 }, undefined],
     [{ contract: "1" }, "contract must be a whole number"],
     [{ contract: 1.5 }, "contract must be a whole number"],
-    [{ contract: 0 }, "needs contract 0; this renderer supports 1 to 2"],
+    [{ contract: 0 }, "needs contract 0; this renderer supports 1 to 3"],
     [{ contract: 2 }, undefined],
-    [{ contract: 3 }, "needs contract 3; this renderer supports 1 to 2"],
+    [{ contract: 3 }, undefined],
+    [{ contract: 4 }, "needs contract 4; this renderer supports 1 to 3"],
   ])("manifest %o", async (manifest, reason) => {
     const { lock, read } = fixture(["a", { manifest }], "b");
     const { parts, errors } = await loadParts(lock, read);
@@ -230,9 +231,16 @@ describe("checkPart", () => {
   test("can demand that the current contract is declared", () => {
     const options = { requireCurrent: true };
     expect(() => checkPart("demo", "1.0.0", files(), options)).toThrow(
-      "contract must be declared as 2",
+      "contract must be declared as 3",
     );
-    expect(checkPart("demo", "1.0.0", files({ contract: 2 }), options).id).toBe("demo");
+    expect(checkPart("demo", "1.0.0", files({ contract: 3 }), options).id).toBe("demo");
+  });
+
+  test("camera image fields require contract 3 while contract 2 parts still load", () => {
+    const userActions = [{ name: "send", payload: { properties: { photo: { type: "image" } } } }];
+    expect(checkPart("demo", "1.0.0", files({ contract: 2 })).id).toBe("demo");
+    expect(() => checkPart("demo", "1.0.0", files({ contract: 2, userActions }))).toThrow("image needs contract 3");
+    expect(checkPart("demo", "1.0.0", files({ contract: 3, userActions })).userActions).toHaveLength(1);
   });
 
   test("refuses what a runtime could not load", () => {
@@ -266,7 +274,7 @@ describe("template parts", () => {
     [{}, { part: " \n" }, "part.js or part.html"],
     [{ contract: 2 }, { part: "x", css: "p{}" }, "part.css"],
     [{ contract: 2 }, { html: "<p onclick=\"x\"></p>" }, "onclick"],
-    [{ contract: 3 }, { part: "x" }, "needs contract 3"],
+    [{ contract: 4 }, { part: "x" }, "needs contract 4"],
   ])("rejects %j %j", (manifest, extra, reason) => {
     expect(() => checkPart("t", "1.0.0", files(manifest, extra))).toThrow(reason);
   });

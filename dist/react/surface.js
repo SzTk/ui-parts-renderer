@@ -1,9 +1,9 @@
 "use client";
-import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 // Draws what a part described, inside a shadow root so the part's CSS reaches
 // nothing else, inside a frame it cannot paint outside of. The elements are
 // built here; the part only names them (see lib/parts/tree.ts).
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { controlValue } from "../core/host.js";
 // On the element around the shadow host, which part CSS cannot select.
@@ -48,7 +48,18 @@ export function Surface({ view, controls }) {
         if (shadow)
             shadow.adoptedStyleSheets = [BASE_CSS, ...view.styles].map(sheet);
     }, [shadow, styles]);
-    return (_jsxs("div", { style: FRAME, "data-surface": true, children: [_jsx("div", { ref: host }), shadow && createPortal(draw(view.root, 0, controls), shadow)] }));
+    // Camera controls are outside the part's shadow tree, just like action buttons:
+    // no selector or hidden ancestor supplied by the part can hide the camera UI.
+    const cameras = new Set();
+    const collectCameras = (node) => {
+        if (typeof node === "string")
+            return;
+        if (node.tag === "camera")
+            cameras.add(node.attrs.name);
+        node.children.forEach(collectCameras);
+    };
+    collectCameras(view.root);
+    return (_jsxs("div", { style: FRAME, "data-surface": true, children: [_jsx("div", { ref: host }), shadow && createPortal(draw(view.root, 0, controls), shadow), [...cameras].map((name) => _jsx(Camera, { name: name, controls: controls }, name))] }));
 }
 const RENAMED = {
     class: "className",
@@ -80,6 +91,8 @@ function draw(node, key, controls) {
     }
     const children = () => node.children.map((child, i) => draw(child, i, controls));
     switch (tag) {
+        case "camera":
+            return null;
         case "br":
         case "hr":
             return _jsx(Tag, { ...props }, key);
@@ -100,6 +113,81 @@ function draw(node, key, controls) {
         default:
             return (_jsx(Tag, { ...props, children: children() }, key));
     }
+}
+/** Host-owned camera: the isolated part never gets a media stream. */
+function Camera({ name, controls }) {
+    const video = useRef(null);
+    const stream = useRef(null);
+    const generation = useRef(0);
+    const [active, setActive] = useState(false);
+    const [starting, setStarting] = useState(false);
+    const [error, setError] = useState("");
+    const photo = typeof controls.values[name] === "string" ? controls.values[name] : "";
+    const stop = () => {
+        generation.current++;
+        stream.current?.getTracks().forEach((track) => track.stop());
+        stream.current = null;
+        if (video.current)
+            video.current.srcObject = null;
+        setActive(false);
+        setStarting(false);
+    };
+    useEffect(() => () => { generation.current++; stream.current?.getTracks().forEach((track) => track.stop()); }, []);
+    useEffect(() => { if (controls.disabled)
+        stop(); }, [controls.disabled]);
+    const start = async () => {
+        setError("");
+        if (starting || active)
+            return;
+        setStarting(true);
+        const request = ++generation.current;
+        try {
+            const acquired = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+            if (request !== generation.current) {
+                acquired.getTracks().forEach((track) => track.stop());
+                return;
+            }
+            stream.current = acquired;
+            if (video.current) {
+                video.current.srcObject = acquired;
+                await video.current.play();
+            }
+            if (request !== generation.current)
+                return;
+            setStarting(false);
+            setActive(true);
+        }
+        catch (e) {
+            if (request !== generation.current)
+                return;
+            stop();
+            setError(e instanceof Error ? e.message : "カメラを開けません");
+        }
+    };
+    const capture = () => {
+        const source = video.current;
+        if (!source?.videoWidth || !source.videoHeight)
+            return;
+        const canvas = document.createElement("canvas");
+        try {
+            const scale = Math.min(1, 2048 / Math.max(source.videoWidth, source.videoHeight));
+            canvas.width = Math.max(1, Math.round(source.videoWidth * scale));
+            canvas.height = Math.max(1, Math.round(source.videoHeight * scale));
+            const context = canvas.getContext("2d");
+            if (!context)
+                throw new Error("撮影できませんでした");
+            context.drawImage(source, 0, 0, canvas.width, canvas.height);
+            const image = canvas.toDataURL("image/jpeg", 0.85);
+            if (image.length > 3_000_000)
+                throw new Error("画像が大きすぎます");
+            controls.setValue(name, image);
+            stop();
+        }
+        catch (e) {
+            setError(e instanceof Error ? e.message : "撮影できませんでした");
+        }
+    };
+    return (_jsxs("div", { "data-camera": true, children: [_jsx("video", { ref: video, playsInline: true, muted: true, hidden: !active, style: { maxWidth: "100%" } }), photo.startsWith("data:image/jpeg;base64,") && _jsx("img", { src: photo, alt: "\u64AE\u5F71\u3057\u305F\u5199\u771F" }), !controls.disabled && _jsxs(_Fragment, { children: [!active && !starting && _jsx("button", { type: "button", onClick: start, children: photo ? "撮り直す" : "カメラを開く" }), active && _jsx("button", { type: "button", onClick: capture, children: "\u64AE\u5F71" }), (active || starting) && _jsx("button", { type: "button", onClick: stop, children: "\u4E2D\u6B62" })] }), error && _jsx("p", { role: "alert", children: error })] }));
 }
 function control({ tag, attrs }, key, props, { values, setValue, disabled, maxLength }, children) {
     const { name, type, value, placeholder } = attrs;

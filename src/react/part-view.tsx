@@ -110,6 +110,12 @@ function Running({
     arrived.current,
   );
   const [values, setValues] = useState<FormValues>({});
+  // Image bytes are not necessarily included in the tool result. Keep the
+  // submitted image locally so the answered part can still show that photo.
+  const [submittedImages, setSubmittedImages] = useState<{
+    action: string;
+    values: Record<string, string>;
+  }>();
 
   const warnings = view?.warnings.join("\n");
   useEffect(() => {
@@ -126,8 +132,11 @@ function Running({
     !!onAction && !streaming && result === undefined && !missingRequiredArgs(part.parameters, args);
   const answer =
     typeof result === "object" && result !== null ? (result as Record<string, unknown>) : undefined;
+  const shownValues = answer && submittedImages && submittedImages.action === answer.action
+    ? { ...answer, ...submittedImages.values }
+    : answer ?? values;
   const controls: Controls = {
-    values: answer ?? values,
+    values: shownValues,
     setValue: (name, value) => setValues((v) => ({ ...v, [name]: value })),
     // A display-only part sends nothing, so its controls are always free.
     disabled: interactive && !canAct,
@@ -160,7 +169,17 @@ function Running({
               values={formValues(view.root, values)}
               result={result}
               canAct={canAct}
-              onAction={onAction}
+              onAction={(action, payload) => {
+                const definition = part.userActions.find((item) => item.name === action);
+                const images: Record<string, string> = {};
+                for (const [name, rule] of Object.entries(definition?.payload.properties ?? {})) {
+                  if (rule.type === "image" && typeof payload[name] === "string") {
+                    images[name] = payload[name];
+                  }
+                }
+                setSubmittedImages({ action, values: images });
+                onAction?.(action, payload);
+              }}
             />
             {showProblems && view.warnings.length > 0 && (
               <ul className="uip-problems" data-part-warnings>

@@ -181,9 +181,10 @@ export function checkPart(
       for (const [key, rule] of Object.entries(properties)) {
         // `action` would overwrite the action name in the tool result.
         check(key !== "action", 'a payload field may not be called "action"');
+        check(rule?.type !== "image" || contract >= 3, "image needs contract 3");
         const buildable =
-          rule?.type === "string" || (rule?.type === "array" && rule.items?.type === "string");
-        check(buildable, `payload field "${key}" must be a string or an array of strings`);
+          rule?.type === "string" || rule?.type === "image" || (rule?.type === "array" && rule.items?.type === "string");
+        check(buildable, `payload field "${key}" must be a string, image, or an array of strings`);
         check(isLabelFrom(rule.labelFrom), `payload field "${key}" has a malformed labelFrom`);
         const limits = rule as { maxLength?: unknown; minItems?: unknown; maxItems?: unknown };
         check(
