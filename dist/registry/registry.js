@@ -106,7 +106,6 @@ export function checkPart(id, version, files, { requireCurrent = false, reserved
     const { min, current } = CONTRACT;
     check(Number.isInteger(contract), "contract must be a whole number");
     check(contract >= min && contract <= current, `needs contract ${contract}; this renderer supports ${min} to ${current}`);
-    check(!requireCurrent || manifest.contract === current, `contract must be declared as ${current}`);
     check(manifest.id === id && manifest.version === version, "manifest is for another part");
     // A missing name or a number would pass the pattern as text.
     const named = typeof schema.name === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(schema.name);
@@ -142,6 +141,10 @@ export function checkPart(id, version, files, { requireCurrent = false, reserved
             payload: { properties, required: payload?.required ?? [] },
         };
     });
+    // Report a template's versioned attributes with their location before the
+    // general registration requirement, even when the manifest uses an old contract.
+    const code = partCode(files, contract);
+    check(!requireCurrent || manifest.contract === current, `contract must be declared as ${current}`);
     return {
         id,
         version,
@@ -150,7 +153,7 @@ export function checkPart(id, version, files, { requireCurrent = false, reserved
         parameters: schema.parameters,
         userActions,
         fallback: manifest.fallback.text,
-        code: partCode(files, contract),
+        code,
     };
 }
 /** What runs in the Worker: part.js itself, or the code that draws part.html. */
@@ -170,7 +173,7 @@ function partCode({ part, html, css }, contract) {
     catch (error) {
         throw new Error(`part.html ${error.message}`);
     }
-    const [problem] = checkTemplate(root, css ?? "");
+    const [problem] = checkTemplate(root, css ?? "", contract);
     if (problem)
         throw new Error(problem.startsWith("part.css") ? problem : `part.html ${problem}`);
     return templateCode(root, css ?? "", script);

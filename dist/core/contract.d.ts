@@ -1,4 +1,4 @@
 export declare const CONTRACT: {
     readonly min: 1;
-    readonly current: 3;
+    readonly current: 4;
 };

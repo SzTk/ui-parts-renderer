@@ -31,7 +31,7 @@
 
 `manifest.json` と `schema.json` の形式は、JSON Schema(draft-07)でも配っています。パッケージの `@sztk/ui-parts-renderer/manifest.schema.json` と `@sztk/ui-parts-renderer/schema.schema.json` です。
 
-- 新しく登録する部品の基準です。`contract` は必須で、値は現在の契約の版だけです。取り込み済みの古い部品は通らないことがあります
+- 新しく登録する部品の基準です。`contract` は必須で、値は現在の契約である `4` だけです。表示器は引き続き契約 1〜4 の登録済み部品を読み込めます
 - 知らないキーは禁じません。キーの打ち間違いは見つからないので注意してください
 - フォルダ名と `id` `version` の一致、アプリが使っているツール名、テンプレートの誤りは表せません。登録の検査で調べます
 
@@ -68,7 +68,7 @@
 {
   "id": "color-picker",
   "version": "1.0.0",
-  "contract": 3,
+  "contract": 4,
   "userActions": [
     {
       "name": "pick",
@@ -241,7 +241,7 @@ part({
 | `label`              | `for`                                                                                                                                                          |
 | `button`             | `data-action` `data-local` `data-arg` `data-variant` `disabled`                                                                                                |
 | `input`              | `type` `name` `placeholder` `value`                                                                                                                            |
-| `camera`             | `name` (契約 3 以上。撮影 UI はホストが表示)                                                                                                                  |
+| `camera`             | `name`（画像入力は契約 3 以上）、`capture-variant` と `capture-shape`（契約 4 以上。[カメラ入力](#カメラ入力契約-3)を参照） |
 | `select` `textarea`  | `name` `placeholder`                                                                                                                                           |
 | `option`             | `value`                                                                                                                                                        |
 | SVG のタグ(位置と形) | `x` `y` `x1` `y1` `x2` `y2` `cx` `cy` `r` `rx` `ry` `dx` `dy` `width` `height` `viewBox` `preserveAspectRatio` `d` `points` `transform`                        |
@@ -385,7 +385,7 @@ part({
 | 項目            | 内容                                                                                               |
 | --------------- | -------------------------------------------------------------------------------------------------- |
 | `id` `version`  | 必須。フォルダ名と同じ                                                                             |
-| `contract`      | 部品が前提にする契約の版。**新しく登録する部品は `3`** を書きます(書いていない部品は 1 とみなします。`part.html` を使う部品は 2 以上が必須です) |
+| `contract`      | 部品が前提にする契約の版。**新しく登録する部品は `4`** を書きます(登録済みで書いていない部品は 1 とみなします。`part.html` を使う部品は 2 以上が必須です) |
 | `userActions`   | 必須。表示だけの部品は `[]`                                                                        |
 | `fallback.text` | 必須。部品を表示できないときの文。`{引数名}` は引数の値に置き換わります(配列やオブジェクトは「…」) |
 
@@ -484,3 +484,30 @@ part({
 ## カメラ入力（契約 3）
 
 `<camera name="photo">` または `h("camera", { name: "photo" })` で撮影 UI を指定できます。送信アクションの `payload.properties.photo` を `{ "type": "image" }` にしてください。撮影 UI はホストが部品領域の後に表示し、カメラの許可・撮影・中止を利用者が操作します。取得結果は `onAction` に JPEG の data URL として渡ります（上限 3,000,000 文字）。画像本体をモデルに送るか、メタデータに変換するかはホスト側の責任です。撮影画像の保存・再読み込み後の復元は表示器の責任範囲外です。
+
+| 操作ID | ホストのボタン | 表示されるとき | 装飾の指定 |
+| --- | --- | --- | --- |
+| `open` | カメラを開く／撮り直す | 待機中。撮影済みの画像があれば「撮り直す」 | なし |
+| `capture` | 撮影 | ライブ映像の表示中 | あり（契約 4 以上） |
+| `cancel` | 中止 | カメラの起動中とライブ映像の表示中 | なし |
+
+### 「撮影」ボタンの装飾（契約 4）
+
+部品の `manifest.json` で `"contract": 4` と宣言し、対象のカメラに属性を指定します。部品でボタンやクリック処理を作る必要はありません。
+
+```html
+<camera name="photo" capture-variant="primary" capture-shape="pill" />
+```
+
+```js
+h("camera", { name: "photo", "capture-variant": "primary", "capture-shape": "pill" })
+```
+
+| 属性 | 指定値 | 省略時 |
+| --- | --- | --- |
+| `capture-variant` | `outline`（枠付き）、`primary`（ホストテーマの強調色） | `outline` |
+| `capture-shape` | `rounded`（既定の角丸）、`pill`（両端を丸くする） | `rounded` |
+
+指定は同じ `name` のカメラだけに効きます。同じ `name` を複数宣言したときは、描画順で最初の宣言だけを使い、後続の宣言は参照しません。`part.html` で契約 4 未満の指定や不正な固定値を書くと、登録・読み込み時に要素の行番号と属性名が示されます。補間や `h()` で実行時に不正な値が生成された場合は、該当する属性だけ既定に戻り、プレビューに警告が出ます。
+
+文言、アクセシブル名、フォーカス表示、クリック時の動作はホストが管理します。部品の CSS は撮影 UI に適用されません。「撮影」は写真をプレビューするだけです。会話への送信には別の送信アクションを使います。

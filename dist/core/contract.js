@@ -4,4 +4,4 @@
 //
 // Raise `current` when parts gain something new to use. Raise `min` when a
 // change stops older parts from working.
-export const CONTRACT = { min: 1, current: 3 };
+export const CONTRACT = { min: 1, current: 4 };

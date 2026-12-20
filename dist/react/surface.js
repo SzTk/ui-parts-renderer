@@ -1,5 +1,5 @@
 "use client";
-import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 // Draws what a part described, inside a shadow root so the part's CSS reaches
 // nothing else, inside a frame it cannot paint outside of. The elements are
 // built here; the part only names them (see lib/parts/tree.ts).
@@ -50,16 +50,23 @@ export function Surface({ view, controls }) {
     }, [shadow, styles]);
     // Camera controls are outside the part's shadow tree, just like action buttons:
     // no selector or hidden ancestor supplied by the part can hide the camera UI.
-    const cameras = new Set();
+    const cameras = new Map();
     const collectCameras = (node) => {
         if (typeof node === "string")
             return;
-        if (node.tag === "camera")
-            cameras.add(node.attrs.name);
+        if (node.tag === "camera") {
+            const { name, "capture-variant": variant, "capture-shape": shape } = node.attrs;
+            if (!cameras.has(name)) {
+                cameras.set(name, {
+                    variant: variant === "primary" ? "primary" : "outline",
+                    shape: shape === "pill" ? "pill" : "rounded",
+                });
+            }
+        }
         node.children.forEach(collectCameras);
     };
     collectCameras(view.root);
-    return (_jsxs("div", { style: FRAME, "data-surface": true, children: [_jsx("div", { ref: host }), shadow && createPortal(draw(view.root, 0, controls), shadow), [...cameras].map((name) => _jsx(Camera, { name: name, controls: controls }, name))] }));
+    return (_jsxs("div", { style: FRAME, "data-surface": true, children: [_jsx("div", { ref: host }), shadow && createPortal(draw(view.root, 0, controls), shadow), [...cameras].map(([name, appearance]) => (_jsx(Camera, { name: name, controls: controls, appearance: appearance }, name)))] }));
 }
 const RENAMED = {
     class: "className",
@@ -115,7 +122,7 @@ function draw(node, key, controls) {
     }
 }
 /** Host-owned camera: the isolated part never gets a media stream. */
-function Camera({ name, controls }) {
+function Camera({ name, controls, appearance }) {
     const video = useRef(null);
     const stream = useRef(null);
     const generation = useRef(0);
@@ -187,7 +194,12 @@ function Camera({ name, controls }) {
             setError(e instanceof Error ? e.message : "撮影できませんでした");
         }
     };
-    return (_jsxs("div", { "data-camera": true, children: [_jsx("video", { ref: video, playsInline: true, muted: true, hidden: !active, style: { maxWidth: "100%" } }), photo.startsWith("data:image/jpeg;base64,") && _jsx("img", { src: photo, alt: "\u64AE\u5F71\u3057\u305F\u5199\u771F" }), !controls.disabled && _jsxs(_Fragment, { children: [!active && !starting && _jsx("button", { type: "button", onClick: start, children: photo ? "撮り直す" : "カメラを開く" }), active && _jsx("button", { type: "button", onClick: capture, children: "\u64AE\u5F71" }), (active || starting) && _jsx("button", { type: "button", onClick: stop, children: "\u4E2D\u6B62" })] }), error && _jsx("p", { role: "alert", children: error })] }));
+    let captureClass = "uip-button";
+    if (appearance.variant === "primary")
+        captureClass += " uip-primary";
+    if (appearance.shape === "pill")
+        captureClass += " uip-pill";
+    return (_jsxs("div", { "data-camera": true, children: [_jsx("video", { ref: video, playsInline: true, muted: true, hidden: !active, style: { maxWidth: "100%" } }), photo.startsWith("data:image/jpeg;base64,") && _jsx("img", { src: photo, alt: "\u64AE\u5F71\u3057\u305F\u5199\u771F" }), !controls.disabled && (_jsxs("div", { className: "uip-row", children: [!active && !starting && (_jsx("button", { type: "button", className: "uip-button", onClick: start, children: photo ? "撮り直す" : "カメラを開く" })), active && (_jsx("button", { type: "button", className: captureClass, onClick: capture, children: "\u64AE\u5F71" })), (active || starting) && (_jsx("button", { type: "button", className: "uip-button", onClick: stop, children: "\u4E2D\u6B62" }))] })), error && _jsx("p", { role: "alert", children: error })] }));
 }
 function control({ tag, attrs }, key, props, { values, setValue, disabled, maxLength }, children) {
     const { name, type, value, placeholder } = attrs;

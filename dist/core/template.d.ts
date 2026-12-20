@@ -23,4 +23,4 @@ export declare function parseTemplate(source: string): TemplateElement;
  * the part ever runs. An aid for its author, not a safeguard: tree.ts still
  * checks everything the Worker sends.
  */
-export declare function checkTemplate(root: TemplateElement, css: string): string[];
+export declare function checkTemplate(root: TemplateElement, css: string, contract: number): string[];

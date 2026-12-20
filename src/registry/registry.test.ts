@@ -191,10 +191,11 @@ describe("contract version", () => {
     [{ contract: 1 }, undefined],
     [{ contract: "1" }, "contract must be a whole number"],
     [{ contract: 1.5 }, "contract must be a whole number"],
-    [{ contract: 0 }, "needs contract 0; this renderer supports 1 to 3"],
+    [{ contract: 0 }, "needs contract 0; this renderer supports 1 to 4"],
     [{ contract: 2 }, undefined],
     [{ contract: 3 }, undefined],
-    [{ contract: 4 }, "needs contract 4; this renderer supports 1 to 3"],
+    [{ contract: 4 }, undefined],
+    [{ contract: 5 }, "needs contract 5; this renderer supports 1 to 4"],
   ])("manifest %o", async (manifest, reason) => {
     const { lock, read } = fixture(["a", { manifest }], "b");
     const { parts, errors } = await loadParts(lock, read);
@@ -231,9 +232,12 @@ describe("checkPart", () => {
   test("can demand that the current contract is declared", () => {
     const options = { requireCurrent: true };
     expect(() => checkPart("demo", "1.0.0", files(), options)).toThrow(
-      "contract must be declared as 3",
+      "contract must be declared as 4",
     );
-    expect(checkPart("demo", "1.0.0", files({ contract: 3 }), options).id).toBe("demo");
+    expect(() => checkPart("demo", "1.0.0", files({ contract: 3 }), options)).toThrow(
+      "contract must be declared as 4",
+    );
+    expect(checkPart("demo", "1.0.0", files({ contract: 4 }), options).id).toBe("demo");
   });
 
   test("camera image fields require contract 3 while contract 2 parts still load", () => {
@@ -261,6 +265,25 @@ const files = (manifest: object, extra: object) => ({
 });
 
 describe("template parts", () => {
+  test.each([
+    ["capture-variant", "primary"],
+    ["capture-shape", "{{ args.shape }}"],
+  ])("camera decorations in templates require contract 4: %s", (attribute, value) => {
+    const html = `<div>\n<camera name="photo" ${attribute}="${value}" /></div>`;
+    for (const requireCurrent of [false, true]) {
+      const options = { requireCurrent };
+      expect(() => checkPart("t", "1.0.0", files({ contract: 3 }, { html }), options)).toThrow(
+        new RegExp(`2行目:.*${attribute}.*contract 4`),
+      );
+      expect(checkPart("t", "1.0.0", files({ contract: 4 }, { html }), options).id).toBe("t");
+    }
+  });
+
+  test("keeps accepting contract 3 camera templates without decorations", () => {
+    const html = '<camera name="photo" />';
+    expect(checkPart("t", "1.0.0", files({ contract: 3 }, { html })).id).toBe("t");
+  });
+
   test("composes part.html, part.css and part.js into the code", () => {
     const part = checkPart("t", "1.0.0", files({ contract: 2 }, { html: "<p>{{ args.a }}</p>", css: "p{}" }));
     expect(part.code).not.toContain("<p>");
@@ -274,7 +297,7 @@ describe("template parts", () => {
     [{}, { part: " \n" }, "part.js or part.html"],
     [{ contract: 2 }, { part: "x", css: "p{}" }, "part.css"],
     [{ contract: 2 }, { html: "<p onclick=\"x\"></p>" }, "onclick"],
-    [{ contract: 4 }, { part: "x" }, "needs contract 4"],
+    [{ contract: 5 }, { part: "x" }, "needs contract 5"],
   ])("rejects %j %j", (manifest, extra, reason) => {
     expect(() => checkPart("t", "1.0.0", files(manifest, extra))).toThrow(reason);
   });

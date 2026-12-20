@@ -3,7 +3,7 @@
 // names are fixed text; only values are computed later. A value is never read as
 // markup. The tree is plain JSON: template-runtime.ts draws it in the Worker.
 import { checkCss } from "./css.js";
-import { ATTRIBUTES, INPUT_TYPES, MAX_STYLE, SVG_TAGS, TAGS, VOID } from "./tree.js";
+import { ATTRIBUTES, CAMERA_CAPTURE_VALUES, INPUT_TYPES, MAX_STYLE, SVG_TAGS, TAGS, VOID } from "./tree.js";
 
 export type BinaryOp =
   | "+"
@@ -395,7 +395,7 @@ export function parseTemplate(source: string): TemplateElement {
  * the part ever runs. An aid for its author, not a safeguard: tree.ts still
  * checks everything the Worker sends.
  */
-export function checkTemplate(root: TemplateElement, css: string): string[] {
+export function checkTemplate(root: TemplateElement, css: string, contract: number): string[] {
   const problems: string[] = [];
 
   const walk = (el: TemplateElement) => {
@@ -413,8 +413,14 @@ export function checkTemplate(root: TemplateElement, css: string): string[] {
       const allowed = [...ATTRIBUTES["*"], ...own];
       for (const [name, pieces] of el.attrs) {
         const fixed = pieces.every((p) => typeof p === "string") ? pieces.join("") : undefined;
+        const captureValues = el.tag === "camera" ? CAMERA_CAPTURE_VALUES[name] : undefined;
         if (!allowed.includes(name)) report(`<${el.tag}> の ${name} は使えない属性です`);
-        else if (name === "src" || name === "href") {
+        else if (captureValues) {
+          if (contract < 4) report(`<camera> の ${name} には contract 4 が必要です`);
+          else if (fixed !== undefined && !captureValues.includes(fixed)) {
+            report(`<camera> の ${name} に使える値は ${captureValues.join(" / ")} です`);
+          }
+        } else if (name === "src" || name === "href") {
           // Only a URL the agent passed is used, so nothing may be added to it.
           if (pieces.length !== 1 || typeof pieces[0] === "string") {
             report(`${name} には {{ }} を1つだけ書きます(使えるのは引数の URL だけです)`);

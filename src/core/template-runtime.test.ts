@@ -1,7 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { WORKER_RUNTIME } from "./runtime";
-import { parseTemplate } from "./template";
+import { checkTemplate, parseTemplate } from "./template";
 import { templateCode } from "./template-runtime";
+import { sanitizeTree } from "./tree";
 
 function draw(html: string, args: unknown, { script = "", css = "", events = [] as object[] } = {}) {
   let out: any;
@@ -15,6 +16,18 @@ function draw(html: string, args: unknown, { script = "", css = "", events = [] 
 const kids = (out: any) => out.tree.children;
 
 describe("templateCode", () => {
+  test("checks interpolated camera decorations at runtime", () => {
+    const html = '<camera name="photo" capture-variant="{{ args.variant }}" />';
+    expect(checkTemplate(parseTemplate(html), "", 4)).toEqual([]);
+    const render = (variant: string) => sanitizeTree(draw(html, { variant }).tree, new Set());
+    expect(render("primary")).toMatchObject({
+      root: { attrs: { name: "photo", "capture-variant": "primary" } }, warnings: [],
+    });
+    const invalid = render("solid")!;
+    expect(invalid.root.attrs).toEqual({ name: "photo" });
+    expect(invalid.warnings).toEqual([expect.stringContaining("capture-variant")]);
+  });
+
   test("puts values in as values", () => {
     expect(kids(draw("<p>{{ args.a }}{{ args.n }}{{ args.o }}</p>", { a: "<b>", n: 0, o: {} }))).toEqual(["<b>0"]);
   });
