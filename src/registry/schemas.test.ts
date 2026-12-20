@@ -136,6 +136,12 @@ test("a payload says it is an object, which checkPart does not read", () => {
   expect(validManifest(edit(manifest(), (m) => (action(m).payload.type = "array")))).toBe(false);
 });
 
+test("new manifests must declare contract 4", () => {
+  expect(validManifest({ ...manifest(), contract: 4 })).toBe(true);
+  expect(validManifest({ ...manifest(), contract: 3 })).toBe(false);
+  expect(validManifest({ ...manifest(), contract: 5 })).toBe(false);
+});
+
 test("the contract in the schema comes from CONTRACT", async () => {
   vi.resetModules();
   vi.doMock("../core/contract.js", () => ({ CONTRACT: { min: 1, current: 7 } }));

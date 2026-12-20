@@ -15,6 +15,7 @@ const CSS = `
   border-radius: calc(var(--radius, 0.5rem) - 2px);
   background: var(--background, transparent); color: var(--foreground, inherit);
 }
+.uip-pill { border-radius: 9999px; }
 .uip-button:hover:enabled { background: var(--muted, #8882); }
 .uip-primary, .uip-primary:hover:enabled {
   border-color: var(--primary, #8886);

@@ -11,6 +11,14 @@ const view = (raw: unknown) => sanitizeTree(raw, urls)!;
 const child = (raw: unknown, i = 0) => view(raw).root.children[i] as UiElement;
 
 describe("sanitizeTree", () => {
+  test("drops only the invalid camera decoration", () => {
+    const result = view(el("camera", {
+      name: "photo", "capture-variant": "solid", "capture-shape": "pill",
+    }));
+    expect(result.root.attrs).toEqual({ name: "photo", "capture-shape": "pill" });
+    expect(result.warnings).toEqual([expect.stringContaining("capture-variant")]);
+  });
+
   test("keeps listed tags and attributes and says what it dropped", () => {
     const result = view(
       el(

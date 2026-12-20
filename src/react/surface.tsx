@@ -18,6 +18,11 @@ export type Controls = {
   local: (event: string, arg?: string) => void;
 };
 
+type CaptureAppearance = {
+  variant: "outline" | "primary";
+  shape: "rounded" | "pill";
+};
+
 // On the element around the shadow host, which part CSS cannot select.
 const FRAME: CSSProperties = {
   contain: "layout paint style",
@@ -66,10 +71,18 @@ export function Surface({ view, controls }: { view: View; controls: Controls }) 
 
   // Camera controls are outside the part's shadow tree, just like action buttons:
   // no selector or hidden ancestor supplied by the part can hide the camera UI.
-  const cameras = new Set<string>();
+  const cameras = new Map<string, CaptureAppearance>();
   const collectCameras = (node: UiNode) => {
     if (typeof node === "string") return;
-    if (node.tag === "camera") cameras.add(node.attrs.name);
+    if (node.tag === "camera") {
+      const { name, "capture-variant": variant, "capture-shape": shape } = node.attrs;
+      if (!cameras.has(name)) {
+        cameras.set(name, {
+          variant: variant === "primary" ? "primary" : "outline",
+          shape: shape === "pill" ? "pill" : "rounded",
+        });
+      }
+    }
     node.children.forEach(collectCameras);
   };
   collectCameras(view.root);
@@ -77,7 +90,9 @@ export function Surface({ view, controls }: { view: View; controls: Controls }) 
     <div style={FRAME} data-surface>
       <div ref={host} />
       {shadow && createPortal(draw(view.root, 0, controls), shadow)}
-      {[...cameras].map((name) => <Camera key={name} name={name} controls={controls} />)}
+      {[...cameras].map(([name, appearance]) => (
+        <Camera key={name} name={name} controls={controls} appearance={appearance} />
+      ))}
     </div>
   );
 }
@@ -160,7 +175,7 @@ function draw(node: UiNode, key: number, controls: Controls): ReactNode {
 }
 
 /** Host-owned camera: the isolated part never gets a media stream. */
-function Camera({ name, controls }: { name: string; controls: Controls }) {
+function Camera({ name, controls, appearance }: { name: string; controls: Controls; appearance: CaptureAppearance }) {
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const generation = useRef(0);
@@ -216,6 +231,10 @@ function Camera({ name, controls }: { name: string; controls: Controls }) {
       setError(e instanceof Error ? e.message : "撮影できませんでした");
     }
   };
+  let captureClass = "uip-button";
+  if (appearance.variant === "primary") captureClass += " uip-primary";
+  if (appearance.shape === "pill") captureClass += " uip-pill";
+
   return (
     <div data-camera>
       <video ref={video} playsInline muted hidden={!active} style={{ maxWidth: "100%" }} />
@@ -228,7 +247,7 @@ function Camera({ name, controls }: { name: string; controls: Controls }) {
             </button>
           )}
           {active && (
-            <button type="button" className="uip-button" onClick={capture}>撮影</button>
+            <button type="button" className={captureClass} onClick={capture}>撮影</button>
           )}
           {(active || starting) && (
             <button type="button" className="uip-button" onClick={stop}>中止</button>

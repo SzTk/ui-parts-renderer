@@ -59,6 +59,20 @@ describe("parseTemplate", () => {
 });
 
 describe("checkTemplate", () => {
+  test("checks fixed camera decorations at authoring time", () => {
+    const check = (source: string) => checkTemplate(parseTemplate(source), "", 4);
+    expect(check('<camera name="photo" capture-variant="primary" capture-shape="pill" />')).toEqual([]);
+    expect(check('<div>\n<camera name="photo" capture-variant="solid" /></div>')).toEqual([
+      expect.stringMatching(/^2行目:.*capture-variant/),
+    ]);
+    expect(check('<camera name="photo" capture-shape="square" />')).toEqual([
+      expect.stringContaining("capture-shape"),
+    ]);
+    expect(check('<button capture-variant="primary">撮影</button>')).toEqual([
+      expect.stringContaining("使えない属性"),
+    ]);
+  });
+
   test.each([
     ["<div><script></script></div>", "<script>"],
     ["<div><style>a{}</style></div>", "part.css"],
@@ -70,20 +84,20 @@ describe("checkTemplate", () => {
     ["<div><input></div>", "name"],
     ['<div><template class="a"><p></p></template></div>', "<template>"],
   ])("reports %s", (source, word) => {
-    expect(checkTemplate(parseTemplate(source), "").join("\n")).toContain(word);
+    expect(checkTemplate(parseTemplate(source), "", 2).join("\n")).toContain(word);
   });
 
   test("accepts URLs that come from data, and reports bad CSS", () => {
     const root = parseTemplate('<div><img src="{{ args.src }}" alt="a"></div>');
-    expect(checkTemplate(root, ".a { color: var(--foreground); }")).toEqual([]);
-    expect(checkTemplate(root, "@import 'x';")[0]).toContain("part.css");
-    expect(checkTemplate(root, "a".repeat(20_001))[0]).toContain("part.css");
+    expect(checkTemplate(root, ".a { color: var(--foreground); }", 2)).toEqual([]);
+    expect(checkTemplate(root, "@import 'x';", 2)[0]).toContain("part.css");
+    expect(checkTemplate(root, "a".repeat(20_001), 2)[0]).toContain("part.css");
   });
 
   test("refuses part.css under a root that cannot hold it", () => {
     const root = parseTemplate('<img src="{{ args.src }}" alt="a">');
-    expect(checkTemplate(root, "img {}")[0]).toContain("part.css");
-    expect(checkTemplate(root, "")).toEqual([]);
+    expect(checkTemplate(root, "img {}", 2)[0]).toContain("part.css");
+    expect(checkTemplate(root, "", 2)).toEqual([]);
   });
 });
 
@@ -107,9 +121,9 @@ describe("on large input", () => {
 
   test("refuses long CSS without scanning it", () => {
     const root = parseTemplate("<div></div>");
-    quick(() => expect(checkTemplate(root, "a".repeat(n))[0]).toContain("part.css"));
+    quick(() => expect(checkTemplate(root, "a".repeat(n), 2)[0]).toContain("part.css"));
     const styled = parseTemplate(`<div style="${"a".repeat(n)}"></div>`);
-    quick(() => expect(checkTemplate(styled, "")[0]).toContain("style"));
+    quick(() => expect(checkTemplate(styled, "", 2)[0]).toContain("style"));
   });
 
   test("keeps an error short", () => {

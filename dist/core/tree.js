@@ -86,6 +86,10 @@ const SVG_ATTRIBUTES = [
     "font-size",
     "font-weight",
 ];
+export const CAMERA_CAPTURE_VALUES = {
+    "capture-variant": ["outline", "primary"],
+    "capture-shape": ["rounded", "pill"],
+};
 /** Attribute names by tag; `*` applies to all, `svg` to every SVG tag. */
 export const ATTRIBUTES = {
     "*": ["class", "id", "style", "aria-label"],
@@ -96,7 +100,7 @@ export const ATTRIBUTES = {
     label: ["for"],
     button: ["data-action", "data-local", "data-arg", "data-variant", "disabled"],
     input: ["type", "name", "placeholder", "value"],
-    camera: ["name"],
+    camera: ["name", ...Object.keys(CAMERA_CAPTURE_VALUES)],
     select: ["name", "placeholder"],
     textarea: ["name", "placeholder"],
     option: ["value"],
@@ -256,6 +260,13 @@ export function sanitizeTree(raw, urls) {
         // Looks up the listed names only; the others are reported below.
         for (const name of allowed) {
             const given = Object.hasOwn(props, name) ? props[name] : undefined;
+            if (given == null || given === false)
+                continue;
+            const captureValues = tag === "camera" ? CAMERA_CAPTURE_VALUES[name] : undefined;
+            if (captureValues && (typeof given !== "string" || !captureValues.includes(given))) {
+                warn(`<camera> の ${name} に使える値は ${captureValues.join(" / ")} です`);
+                continue;
+            }
             if (typeof given !== "string" && typeof given !== "number" && given !== true)
                 continue;
             const value = given === true ? "" : String(given);

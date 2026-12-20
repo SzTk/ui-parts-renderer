@@ -151,11 +151,6 @@ export function checkPart(
     contract >= min && contract <= current,
     `needs contract ${contract}; this renderer supports ${min} to ${current}`,
   );
-  check(
-    !requireCurrent || manifest.contract === current,
-    `contract must be declared as ${current}`,
-  );
-
   check(manifest.id === id && manifest.version === version, "manifest is for another part");
   // A missing name or a number would pass the pattern as text.
   const named = typeof schema.name === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(schema.name);
@@ -202,6 +197,11 @@ export function checkPart(
     },
   );
 
+  // Report a template's versioned attributes with their location before the
+  // general registration requirement, even when the manifest uses an old contract.
+  const code = partCode(files, contract);
+  check(!requireCurrent || manifest.contract === current, `contract must be declared as ${current}`);
+
   return {
     id,
     version,
@@ -210,7 +210,7 @@ export function checkPart(
     parameters: schema.parameters,
     userActions,
     fallback: manifest.fallback.text,
-    code: partCode(files, contract),
+    code,
   } satisfies PartDefinition;
 }
 
@@ -231,7 +231,7 @@ function partCode({ part, html, css }: PartFiles, contract: number): string {
   } catch (error) {
     throw new Error(`part.html ${(error as Error).message}`);
   }
-  const [problem] = checkTemplate(root, css ?? "");
+  const [problem] = checkTemplate(root, css ?? "", contract);
   if (problem) throw new Error(problem.startsWith("part.css") ? problem : `part.html ${problem}`);
   return templateCode(root, css ?? "", script);
 }

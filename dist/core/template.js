@@ -3,7 +3,7 @@
 // names are fixed text; only values are computed later. A value is never read as
 // markup. The tree is plain JSON: template-runtime.ts draws it in the Worker.
 import { checkCss } from "./css.js";
-import { ATTRIBUTES, INPUT_TYPES, MAX_STYLE, SVG_TAGS, TAGS, VOID } from "./tree.js";
+import { ATTRIBUTES, CAMERA_CAPTURE_VALUES, INPUT_TYPES, MAX_STYLE, SVG_TAGS, TAGS, VOID } from "./tree.js";
 // As deep as the host draws.
 const MAX_DEPTH = 30;
 const MAX_EXPRESSION_DEPTH = 100;
@@ -383,7 +383,7 @@ export function parseTemplate(source) {
  * the part ever runs. An aid for its author, not a safeguard: tree.ts still
  * checks everything the Worker sends.
  */
-export function checkTemplate(root, css) {
+export function checkTemplate(root, css, contract) {
     const problems = [];
     const walk = (el) => {
         const report = (message) => problems.push(`${el.line}行目: ${message}`);
@@ -404,8 +404,16 @@ export function checkTemplate(root, css) {
             const allowed = [...ATTRIBUTES["*"], ...own];
             for (const [name, pieces] of el.attrs) {
                 const fixed = pieces.every((p) => typeof p === "string") ? pieces.join("") : undefined;
+                const captureValues = el.tag === "camera" ? CAMERA_CAPTURE_VALUES[name] : undefined;
                 if (!allowed.includes(name))
                     report(`<${el.tag}> の ${name} は使えない属性です`);
+                else if (captureValues) {
+                    if (contract < 4)
+                        report(`<camera> の ${name} には contract 4 が必要です`);
+                    else if (fixed !== undefined && !captureValues.includes(fixed)) {
+                        report(`<camera> の ${name} に使える値は ${captureValues.join(" / ")} です`);
+                    }
+                }
                 else if (name === "src" || name === "href") {
                     // Only a URL the agent passed is used, so nothing may be added to it.
                     if (pieces.length !== 1 || typeof pieces[0] === "string") {

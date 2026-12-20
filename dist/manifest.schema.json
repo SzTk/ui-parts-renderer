@@ -20,7 +20,7 @@
     },
     "contract": {
       "type": "integer",
-      "const": 3
+      "const": 4
     },
     "userActions": {
       "type": "array",

@@ -106,6 +106,11 @@ const SVG_ATTRIBUTES = [
   "font-weight",
 ] as const;
 
+export const CAMERA_CAPTURE_VALUES: Readonly<Partial<Record<string, readonly string[]>>> = {
+  "capture-variant": ["outline", "primary"],
+  "capture-shape": ["rounded", "pill"],
+};
+
 /** Attribute names by tag; `*` applies to all, `svg` to every SVG tag. */
 export const ATTRIBUTES: Record<string, readonly string[]> = {
   "*": ["class", "id", "style", "aria-label"],
@@ -116,7 +121,7 @@ export const ATTRIBUTES: Record<string, readonly string[]> = {
   label: ["for"],
   button: ["data-action", "data-local", "data-arg", "data-variant", "disabled"],
   input: ["type", "name", "placeholder", "value"],
-  camera: ["name"],
+  camera: ["name", ...Object.keys(CAMERA_CAPTURE_VALUES)],
   select: ["name", "placeholder"],
   textarea: ["name", "placeholder"],
   option: ["value"],
@@ -281,6 +286,12 @@ export function sanitizeTree(raw: unknown, urls: Set<string>): View | null {
     // Looks up the listed names only; the others are reported below.
     for (const name of allowed) {
       const given = Object.hasOwn(props, name) ? props[name] : undefined;
+      if (given == null || given === false) continue;
+      const captureValues = tag === "camera" ? CAMERA_CAPTURE_VALUES[name] : undefined;
+      if (captureValues && (typeof given !== "string" || !captureValues.includes(given))) {
+        warn(`<camera> の ${name} に使える値は ${captureValues.join(" / ")} です`);
+        continue;
+      }
       if (typeof given !== "string" && typeof given !== "number" && given !== true) continue;
       const value = given === true ? "" : String(given);
       if (name === "src" || name === "href") {
