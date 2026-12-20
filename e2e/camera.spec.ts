@@ -30,11 +30,24 @@ test("host camera stays usable even if the part hides every element", async ({ p
     }});
   }, browserName === "webkit");
   await open(page);
+  // Model the host app's Preflight reset, which removes native button styling.
+  await page.addStyleTag({
+    content: "@layer base { button { border: 0 solid; background: transparent; padding: 0; } }",
+  });
   await show(page, cameraPart, {});
-  await page.getByRole("button", { name: "カメラを開く" }).click();
-  await expect(page.getByRole("button", { name: "撮影", exact: true })).toBeVisible();
+  const openCamera = page.getByRole("button", { name: "カメラを開く" });
+  await expect(openCamera).not.toHaveCSS("border-top-width", "0px");
+  await openCamera.click();
+  const capture = page.getByRole("button", { name: "撮影", exact: true });
+  const cancel = page.getByRole("button", { name: "中止" });
+  await expect(capture).toBeVisible();
+  await expect(capture).not.toHaveCSS("border-top-width", "0px");
+  await expect(cancel).not.toHaveCSS("border-top-width", "0px");
+  const captureBox = (await capture.boundingBox())!;
+  const cancelBox = (await cancel.boundingBox())!;
+  expect(cancelBox.x - (captureBox.x + captureBox.width)).toBeGreaterThan(0);
   await expect.poll(() => page.evaluate(() => (window as any).cameraTrack.readyState)).toBe("live");
-  await page.getByRole("button", { name: "中止" }).click();
+  await cancel.click();
   await expect.poll(() => page.evaluate(() => (window as any).cameraTrack.readyState)).toBe("ended");
   await page.evaluate(() => clearInterval((window as any).cameraTimer));
 });

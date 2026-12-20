@@ -220,11 +220,21 @@ function Camera({ name, controls }: { name: string; controls: Controls }) {
     <div data-camera>
       <video ref={video} playsInline muted hidden={!active} style={{ maxWidth: "100%" }} />
       {photo.startsWith("data:image/jpeg;base64,") && <img src={photo} alt="撮影した写真" />}
-      {!controls.disabled && <>
-        {!active && !starting && <button type="button" onClick={start}>{photo ? "撮り直す" : "カメラを開く"}</button>}
-        {active && <button type="button" onClick={capture}>撮影</button>}
-        {(active || starting) && <button type="button" onClick={stop}>中止</button>}
-      </>}
+      {!controls.disabled && (
+        <div className="uip-row">
+          {!active && !starting && (
+            <button type="button" className="uip-button" onClick={start}>
+              {photo ? "撮り直す" : "カメラを開く"}
+            </button>
+          )}
+          {active && (
+            <button type="button" className="uip-button" onClick={capture}>撮影</button>
+          )}
+          {(active || starting) && (
+            <button type="button" className="uip-button" onClick={stop}>中止</button>
+          )}
+        </div>
+      )}
       {error && <p role="alert">{error}</p>}
     </div>
   );

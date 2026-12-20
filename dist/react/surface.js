@@ -1,5 +1,5 @@
 "use client";
-import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 // Draws what a part described, inside a shadow root so the part's CSS reaches
 // nothing else, inside a frame it cannot paint outside of. The elements are
 // built here; the part only names them (see lib/parts/tree.ts).
@@ -187,7 +187,7 @@ function Camera({ name, controls }) {
             setError(e instanceof Error ? e.message : "撮影できませんでした");
         }
     };
-    return (_jsxs("div", { "data-camera": true, children: [_jsx("video", { ref: video, playsInline: true, muted: true, hidden: !active, style: { maxWidth: "100%" } }), photo.startsWith("data:image/jpeg;base64,") && _jsx("img", { src: photo, alt: "\u64AE\u5F71\u3057\u305F\u5199\u771F" }), !controls.disabled && _jsxs(_Fragment, { children: [!active && !starting && _jsx("button", { type: "button", onClick: start, children: photo ? "撮り直す" : "カメラを開く" }), active && _jsx("button", { type: "button", onClick: capture, children: "\u64AE\u5F71" }), (active || starting) && _jsx("button", { type: "button", onClick: stop, children: "\u4E2D\u6B62" })] }), error && _jsx("p", { role: "alert", children: error })] }));
+    return (_jsxs("div", { "data-camera": true, children: [_jsx("video", { ref: video, playsInline: true, muted: true, hidden: !active, style: { maxWidth: "100%" } }), photo.startsWith("data:image/jpeg;base64,") && _jsx("img", { src: photo, alt: "\u64AE\u5F71\u3057\u305F\u5199\u771F" }), !controls.disabled && (_jsxs("div", { className: "uip-row", children: [!active && !starting && (_jsx("button", { type: "button", className: "uip-button", onClick: start, children: photo ? "撮り直す" : "カメラを開く" })), active && (_jsx("button", { type: "button", className: "uip-button", onClick: capture, children: "\u64AE\u5F71" })), (active || starting) && (_jsx("button", { type: "button", className: "uip-button", onClick: stop, children: "\u4E2D\u6B62" }))] })), error && _jsx("p", { role: "alert", children: error })] }));
 }
 function control({ tag, attrs }, key, props, { values, setValue, disabled, maxLength }, children) {
     const { name, type, value, placeholder } = attrs;
